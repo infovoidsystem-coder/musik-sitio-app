@@ -1,1 +1,99 @@
 .cdj-side-left{position:absolute;left:12px;top:365px;display:grid;gap:10px;z-index:3}.cdj-side-left i{width:17px;height:17px;border:1px solid #555861;border-radius:50%;background:radial-gradient(circle at 38% 32%,#7b7e85,#202226 34%,#08090a 65%);box-shadow:inset 0 1px 2px #fff5,0 3px 4px #000}.cdj-pitch{position:absolute;right:13px;top:347px;width:26px;height:142px;display:grid;justify-items:center;gap:4px;color:#777b84;font:800 5px "DM Sans";z-index:3}.cdj-pitch span{position:relative;width:10px;height:112px;border:1px solid #3b3e45;background:repeating-linear-gradient(180deg,#464950 0 1px,#090a0c 1px 10px);box-shadow:inset 0 0 5px #000}.cdj-pitch span i{position:absolute;left:-5px;top:42%;width:18px;height:22px;border:1px solid #777b82;border-radius:2px;background:repeating-linear-gradient(180deg,#c5c8cc 0 2px,#55585e 2px 4px);box-shadow:0 3px 5px #000}.cdj-brand{margin-top:15px;text-align:center;color:#c7c9ce;font:italic 700 13px "DM Sans";letter-spacing:-.04em}.cdj-brand small{margin-left:12px;color:#747780;font:800 6px "DM Sans";letter-spacing:.12em}@media(max-width:620px){.cdj-side-left{left:8px;top:350px}.cdj-pitch{right:8px;top:338px}.cdj-brand{font-size:11px}}
+
+.program-catalog .catalog-jog-rail {
+  max-height: none;
+  min-width: 0;
+  overflow: visible;
+}
+.program-catalog .cdj-course-deck {
+  width: min(100%, 365px);
+  box-sizing: border-box;
+}
+.cdj-wheel-area { position: relative; }
+.cdj-wheel-area .jog-dial {
+  width: min(calc(100% - 52px), 245px);
+  height: auto;
+  aspect-ratio: 1;
+}
+.cdj-wheel-area .cdj-side-left {
+  top: 44%;
+  left: 0;
+  gap: 6px;
+}
+.cdj-wheel-area .cdj-side-left i { width: 12px; height: 12px; }
+.cdj-wheel-area .cdj-pitch {
+  top: 37%;
+  right: -4px;
+  height: auto;
+  gap: 3px;
+}
+.cdj-wheel-area .cdj-pitch span { height: clamp(48px, 11svh, 100px); }
+.program-catalog .cdj-transport {
+  gap: 10px;
+  margin-top: 12px;
+}
+.program-catalog .cdj-transport > span,
+.program-catalog .jog-go i {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  border: 2px solid #797d84;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #fafbfc, #d2d4d8 32%, #aaadb3 58%, #85888e);
+}
+.program-catalog .jog-go {
+  display: inline-flex;
+  gap: 9px;
+  align-items: center;
+  width: auto;
+  height: auto;
+  min-height: 48px;
+  padding-right: 6px;
+  border: 0;
+  border-radius: 24px 6px 6px 24px;
+  background: transparent;
+  box-shadow: none;
+}
+.program-catalog .jog-go i {
+  border-color: #7fe0b4;
+  color: #006a37;
+  text-shadow: none;
+}
+.program-catalog .jog-go b {
+  position: static;
+  width: auto;
+  color: #dce7ed;
+  font: 800 12px "DM Sans", sans-serif;
+  letter-spacing: normal;
+  white-space: nowrap;
+}
+.program-catalog .jog-go:focus-visible { outline: 2px solid #72dcff; outline-offset: 3px; }
+
+@media (max-height: 800px), (max-width: 900px) {
+  .program-catalog .catalog-layout { padding-top: 24px; }
+  .program-catalog .cdj-course-deck { width: min(100%, 326px); padding: 10px 14px 13px; }
+  .program-catalog .jog-screen-glow { min-height: 0; padding: 8px 10px; }
+  .program-catalog .jog-wave { height: 19px; margin-block: 5px; }
+  .program-catalog .jog-screen-data { margin-top: 5px; }
+  .program-catalog .cdj-loop-row { height: 37px; padding-block: 4px; }
+  .program-catalog .cdj-loop-row button { width: 28px; height: 28px; }
+  .cdj-wheel-area .jog-dial {
+    width: min(calc(100% - 52px), clamp(110px, calc(100svh - 390px), 194px));
+  }
+  .program-catalog .cdj-brand { margin-top: 9px; }
+  .program-catalog .whatsapp-tooltip { display: none; }
+  .program-catalog .whatsapp-float { right: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .program-catalog .whatsapp-button { width: 44px; height: 44px; }
+  .program-catalog .whatsapp-button svg { width: 26px; height: 26px; }
+}
+
+@media (max-height: 570px) {
+  .program-catalog .cdj-course-deck { display: flex; flex-direction: column; }
+  .program-catalog .cdj-transport { margin: 9px 0 4px; }
+  .program-catalog .cdj-loop-row { order: 1; }
+  .program-catalog .cdj-wheel-area { order: 2; }
+  .program-catalog .cdj-brand { order: 3; }
+}

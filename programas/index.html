@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Cursos, carreras y especializaciones de MUSIK.">
-  <link rel="stylesheet" href="programa.css?v=3"><link rel="stylesheet" href="catalogo.css?v=6"><link rel="stylesheet" href="catalog-jog.css?v=4"><link rel="stylesheet" href="catalog-hardware-details.css?v=1"><link rel="stylesheet" href="../theme.css?v=11"><link rel="stylesheet" href="../public-header.css?v=3"><link rel="stylesheet" href="../public-tools.css?v=6">
+  <link rel="stylesheet" href="programa.css?v=3"><link rel="stylesheet" href="catalogo.css?v=6"><link rel="stylesheet" href="catalog-jog.css?v=4"><link rel="stylesheet" href="catalog-hardware-details.css?v=2"><link rel="stylesheet" href="../theme.css?v=11"><link rel="stylesheet" href="../public-header.css?v=3"><link rel="stylesheet" href="../public-tools.css?v=6">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700;800&family=Michroma&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <title>Programas — MUSIK</title>
 </head>
-<body>
+<body class="program-catalog">
   <header class="program-top public-header"><a class="program-brand brand" href="../index.html"><img src="../assets/musik-logo-hd.png" alt="MUSIK"><span>ACADEMIA DE<br>MÚSICA</span></a><nav class="program-nav desktop-nav"><a href="../index.html">Inicio</a><a href="../club.html#nosotros">Nosotros</a><a class="active" href="index.html">Cursos</a><a href="../club.html#agenda">Reservas</a><a href="../club.html">Club</a><a href="../index.html#descargas">Descargas</a><a href="../shop.html">Shop</a></nav><a class="member-btn cdj-load" href="../club.html"><span class="load-key">LOAD <i>↗</i></span><strong>Ingresá al Club</strong></a></header>
   <main>
    <div class="catalog-layout">
@@ -42,16 +42,18 @@
             </div>
           </div>
           <div class="cdj-loop-row" aria-hidden="true"><button tabindex="-1"><small>IN</small>4 BEAT</button><button tabindex="-1"><small>OUT</small>LOOP</button><i></i><span>RELOOP / EXIT</span></div>
-          <div class="cdj-side-left" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-          <div class="cdj-pitch" aria-hidden="true"><small>TEMPO</small><span><i></i></span><b>±10</b></div>
-          <div class="jog-dial">
-            <div class="jog-wheel" id="jog-wheel" tabindex="0" role="slider" aria-label="Girá el jog para elegir un curso" aria-valuemin="1" aria-valuemax="12" aria-valuenow="1">
-              <div class="jog-tension" aria-hidden="true"></div>
-              <div class="jog-marker" aria-hidden="true"></div>
-              <div class="jog-grip" aria-hidden="true"><span id="jog-center-index">01</span><small>CURSO</small></div>
+          <div class="cdj-wheel-area">
+            <div class="cdj-side-left" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <div class="cdj-pitch" aria-hidden="true"><small>TEMPO</small><span><i></i></span><b>±10</b></div>
+            <div class="jog-dial">
+              <div class="jog-wheel" id="jog-wheel" tabindex="0" role="slider" aria-label="Girá el jog para elegir un curso" aria-valuemin="1" aria-valuemax="12" aria-valuenow="1">
+                <div class="jog-tension" aria-hidden="true"></div>
+                <div class="jog-marker" aria-hidden="true"></div>
+                <div class="jog-grip" aria-hidden="true"><span id="jog-center-index">01</span><small>CURSO</small></div>
+              </div>
             </div>
           </div>
-          <div class="cdj-transport"><span aria-hidden="true">CUE</span><a class="jog-go" id="jog-go" href="dj-profesional-1.html"><i>▶</i><b>LOAD CURSO</b></a></div>
+          <div class="cdj-transport"><span aria-hidden="true">CUE</span><a class="jog-go" id="jog-go" href="dj-profesional-1.html"><i aria-hidden="true">▶</i><b>Ver curso</b></a></div>
           <div class="cdj-brand" aria-hidden="true">MUSIK DECK <small>COURSE SELECT</small></div>
         </div>
         <p class="jog-help">Girá el jog con el dedo o el mouse para cambiar de curso</p>
