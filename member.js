@@ -161,129 +161,46 @@ async function validatePaidAccess() {
     location.replace("club.html");
     return;
   }
-  const now = new Date(),
-    client = auth.client,
-    [membershipResult, enrollmentResult, profileResult] = await Promise.all([
-      client
-        .from("memberships")
-        .select("id,status,starts_at,ends_at,membership_plans(name)")
-        .eq("user_id", user.id),
-      client
-        .from("enrollments")
-        .select("id,status,enrolled_at,courses(id,title,starts_at,ends_at)")
-        .eq("user_id", user.id)
-        .in("status", ["active", "completed"]),
-      client
-        .from("profiles")
-        .select("role,access_mode,access_ends_at,content_enabled")
-        .eq("id", user.id)
-        .maybeSingle(),
-    ]);
-  if (membershipResult.error || enrollmentResult.error) {
-    memberEntitlement = {
-      hasCourse: true,
-      hasClub: true,
-      verificationPending: true,
+  const client = auth.client;
+  const [panel, club, enrollments, profile] = await Promise.all([
+    client.rpc("has_paid_panel_access"),
+    client.rpc("has_active_club_access"),
+    client.from("enrollments").select("id,course_id,status,courses(id,title)")
+      .eq("user_id", user.id).in("status", ["active", "completed"]),
+    client.from("profiles").select("role,club_admission").eq("id", user.id).maybeSingle(),
+  ]);
+  const isAdmin = profile.data?.role === "admin";
+  if (panel.error || club.error || enrollments.error || profile.error) {
+    sessionStorage.setItem("musik-access-message", "No pudimos comprobar tu acceso. Volvé a intentar.");
+    location.replace("club.html");
+    return;
+  }
+  if (!isAdmin && !panel.data) {
+    const messages = {
+      pending: "Tu solicitud al Club está pendiente de aprobación.",
+      denied: "Tu solicitud al Club no fue aprobada. Contactá a MUSIK.",
     };
-    document.body.classList.remove("access-checking");
-    render();
-    showToast(
-      "No pudimos actualizar tu acceso, pero mantuvimos abierta tu sesión.",
-    );
+    sessionStorage.setItem("musik-access-message", messages[profile.data?.club_admission]
+      || "Para ingresar necesitás un curso habilitado o autorización de MUSIK Club.");
+    location.replace("club.html");
     return;
   }
-  const accessProfile = profileResult.data || {},
-    isAdmin = accessProfile.role === "admin",
-    manualExpired =
-      accessProfile.access_mode === "manual_on" &&
-      accessProfile.access_ends_at &&
-      new Date(accessProfile.access_ends_at) <= now,
-    manualBlocked =
-      !isAdmin &&
-      (accessProfile.access_mode === "manual_off" ||
-        accessProfile.content_enabled === false ||
-        manualExpired),
-    manualActive =
-      isAdmin ||
-      (accessProfile.access_mode === "manual_on" &&
-        !manualExpired &&
-        accessProfile.content_enabled !== false),
-    memberships = membershipResult.data || [],
-    enrollments = enrollmentResult.data || [],
-    activeMembership = memberships.find(
-      (item) =>
-        item.status === "active" &&
-        (!item.ends_at || new Date(item.ends_at) > now),
-    ),
-    paidCourses = enrollments.filter((item) =>
-      ["active", "completed"].includes(item.status),
-    ),
-    activeCourse = paidCourses.find(
-      (item) =>
-        item.status === "active" &&
-        (!item.courses?.ends_at || new Date(item.courses.ends_at) > now),
-    );
   memberEntitlement = {
-    hasCourse: !manualBlocked && (manualActive || paidCourses.length > 0),
-    hasClub:
-      !manualBlocked &&
-      Boolean(manualActive || activeMembership || activeCourse),
-    membership: activeMembership,
-    activeCourse,
-    courses: paidCourses,
-    manualActive,
+    hasCourse: isAdmin || Boolean(enrollments.data?.length),
+    hasClub: isAdmin || Boolean(club.data),
+    courses: enrollments.data || [],
   };
-  if (!memberEntitlement.hasCourse && !memberEntitlement.hasClub) {
-    sessionStorage.setItem(
-      "musik-access-message",
-      manualBlocked
-        ? "Tu acceso está pausado o vencido. Contactá a MUSIK para actualizarlo."
-        : "El panel se habilita después de aprobarse el pago de un curso o membresía.",
-    );
-    location.replace("club.html#planes");
-    return;
-  }
-  const plan = document.querySelector("#access-plan"),
-    expiry = document.querySelector("#access-expiry"),
-    title = document.querySelector("#plan-title"),
-    description = document.querySelector("#plan-description"),
-    action = document.querySelector("#plan-action");
-  if (manualActive) {
-    plan.textContent = "ACCESO HABILITADO";
-    expiry.textContent = accessProfile.access_ends_at
-      ? `Vigente hasta ${new Date(accessProfile.access_ends_at).toLocaleDateString("es-AR")}`
-      : "Sin vencimiento definido";
-    title.textContent = "Tu acceso MUSIK está activo.";
-    description.textContent =
-      "La administración habilitó manualmente tu panel, contenidos y beneficios asignados.";
-    action.textContent = "Ver contenidos →";
-    action.href = "#contenidos";
-  } else if (activeMembership) {
-    plan.textContent = "MEMBRESÍA CLUB";
-    expiry.textContent = activeMembership.ends_at
-      ? `Vigente hasta ${new Date(activeMembership.ends_at).toLocaleDateString("es-AR")}`
-      : "Membresía mensual activa";
-    title.textContent = "Tu membresía Club está activa.";
-    description.textContent =
-      "Además de conservar tus cursos, tenés acceso al contenido y beneficios exclusivos del Club mientras la cuota esté vigente.";
-    action.textContent = "Gestionar pagos →";
-  } else if (activeCourse) {
-    plan.textContent = "ALUMNO + CLUB";
-    expiry.textContent = activeCourse.courses?.ends_at
-      ? `Club incluido hasta ${new Date(activeCourse.courses.ends_at).toLocaleDateString("es-AR")}`
-      : "Club incluido durante el curso";
-    title.textContent = "Tu curso incluye acceso temporal al Club.";
-    description.textContent =
-      "El material del curso queda permanentemente en tu biblioteca. Cuando finalice, podrás continuar en el Club con la membresía mensual.";
-    action.textContent = "Conocer membresía →";
-  } else {
-    plan.textContent = "CURSO COMPLETADO";
-    expiry.textContent = "Material del curso disponible permanentemente";
-    title.textContent = "Tu curso sigue en tu biblioteca.";
-    description.textContent =
-      "El beneficio temporal del Club terminó. Podés contratar la membresía mensual para acceder nuevamente al contenido exclusivo.";
-    action.textContent = "Activar membresía →";
-  }
+  document.querySelector("#access-plan").textContent = memberEntitlement.hasClub
+    ? "MUSIK CLUB" : "ACCESO DE ALUMNO";
+  document.querySelector("#access-expiry").textContent = memberEntitlement.hasClub
+    ? "Acceso aprobado por MUSIK" : "Contenido de los cursos habilitados";
+  document.querySelector("#plan-title").textContent = "Tu acceso MUSIK está activo.";
+  document.querySelector("#plan-description").textContent = memberEntitlement.hasClub
+    ? "Tenés acceso al Club y a los cursos que te corresponden."
+    : "Tu biblioteca muestra el material de tus cursos. La admisión al Club se solicita por separado.";
+  const action = document.querySelector("#plan-action");
+  action.textContent = "Ver contenidos";
+  action.href = "#contenidos";
   document.body.classList.remove("access-checking");
   render();
 }

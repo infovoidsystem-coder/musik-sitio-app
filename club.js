@@ -142,9 +142,9 @@ document.querySelector("#member-dialog .modal-separator")?.remove();
 document.querySelector("#member-dialog h2").textContent =
   "Ingresá a Musik Club";
 document.querySelector("#member-dialog h2+p").textContent =
-  "El panel se habilita después del pago de un curso o membresía. Si ya compraste, ingresá con tu cuenta.";
+  "Ingresá con tu cuenta de alumno o solicitá acceso al Club. MUSIK revisa cada solicitud.";
 clubAuthForm.innerHTML =
-  '<label>Nombre completo <small>solo para registrarte</small><input name="name" autocomplete="name" placeholder="Tu nombre"></label><label>Email<input name="email" type="email" autocomplete="username" required placeholder="vos@email.com"></label><label>Contraseña<input name="password" type="password" autocomplete="current-password" minlength="8" required placeholder="Mínimo 8 caracteres"></label><button class="btn primary" type="submit">Iniciar sesión →</button><p class="member-auth-feedback" role="status" aria-live="polite"></p><button class="auth-register" id="member-register" type="button">Crear una cuenta nueva</button>';
+  '<label>Nombre completo <small>solo si solicitás acceso por primera vez</small><input name="name" autocomplete="name" placeholder="Tu nombre"></label><label>Email<input name="email" type="email" autocomplete="username" required placeholder="vos@email.com"></label><label>Contraseña<input name="password" type="password" autocomplete="current-password" minlength="8" required placeholder="Mínimo 8 caracteres"></label><button class="btn primary" type="submit">Iniciar sesión →</button><p class="member-auth-feedback" role="status" aria-live="polite"></p><button class="auth-register" id="member-register" type="button">Solicitar ingreso al Club</button>';
 const memberAuthFeedback = clubAuthForm.querySelector(".member-auth-feedback");
 const setMemberAuthFeedback = (message, type = "error") => {
   memberAuthFeedback.textContent = message;
@@ -164,6 +164,39 @@ const friendlyAuthError = (error) => {
     return "Primero confirmá tu email desde el mensaje que te enviamos.";
   return error?.message || "No pudimos iniciar sesión.";
 };
+const clubAuth = window.MusikAuth;
+const requestButton = document.querySelector("#member-register");
+const enrollmentInvite = new URLSearchParams(location.search).get("invite") === "1";
+const saveClubRequest = async () => {
+  const state = await clubAuth.requestClubAdmission();
+  const messages = {
+    pending: "Tu solicitud está pendiente de revisión por MUSIK.",
+    approved: "Tu acceso al Club está aprobado.",
+    denied: "Tu solicitud no fue aprobada. Contactá a MUSIK si necesitás ayuda.",
+  };
+  setMemberAuthFeedback(messages[state] || "No pudimos comprobar tu solicitud.", "success");
+  return state;
+};
+const processClubRequest = async () => {
+  if (clubAuth?.user?.user_metadata?.club_request === true) await saveClubRequest();
+};
+if (!enrollmentInvite) {
+  Promise.resolve(clubAuth?.ready).then(processClubRequest).catch(error =>
+    setMemberAuthFeedback(friendlyAuthError(error)),
+  );
+}
+const restoredAccessMessage = sessionStorage.getItem("musik-access-message");
+const requestedFromLink = new URLSearchParams(location.search).get("solicitud") === "1";
+if (restoredAccessMessage || requestedFromLink) {
+  sessionStorage.removeItem("musik-access-message");
+  if (restoredAccessMessage) setMemberAuthFeedback(restoredAccessMessage);
+  if (!memberDialog.open) memberDialog.showModal();
+}
+document.querySelectorAll("[data-club-request]").forEach(button => {
+  button.onclick = () => {
+    if (!memberDialog.open) memberDialog.showModal();
+  };
+});
 clubAuthForm.onsubmit = async (event) => {
   event.preventDefault();
   const form = new FormData(clubAuthForm),
@@ -181,8 +214,9 @@ clubAuthForm.onsubmit = async (event) => {
         setTimeout(() => reject(new Error("Authentication timeout")), 12000),
       ),
     ]);
+    await processClubRequest();
     setMemberAuthFeedback("Acceso correcto. Abriendo tu panel…", "success");
-    location.assign("member.html");
+    location.assign(installedApp ? "member.html?app=1" : "member.html");
   } catch (error) {
     const message = friendlyAuthError(error);
     setMemberAuthFeedback(message);
@@ -192,7 +226,12 @@ clubAuthForm.onsubmit = async (event) => {
     button.textContent = "Iniciar sesión →";
   }
 };
-document.querySelector("#member-register").onclick = async () => {
+requestButton.onclick = async () => {
+  if (clubAuth.user) {
+    try { await saveClubRequest(); }
+    catch (error) { setMemberAuthFeedback(friendlyAuthError(error)); }
+    return;
+  }
   const form = new FormData(clubAuthForm),
     name = String(form.get("name") || "").trim(),
     email = String(form.get("email") || "").trim(),
@@ -204,23 +243,54 @@ document.querySelector("#member-register").onclick = async () => {
     return;
   }
   try {
-    setMemberAuthFeedback("Creando tu cuenta…", "loading");
-    const result = await window.MusikAuth.signUpPassword(name, email, password);
+    requestButton.disabled = true;
+    setMemberAuthFeedback("Preparando tu solicitud…", "loading");
+    const result = await clubAuth.signUpPassword(name, email, password, { clubRequest: true });
     if (result.session) {
-      memberDialog.close();
-      document.querySelector('#planes')?.scrollIntoView({behavior:'smooth'});
-      setMemberAuthFeedback("Cuenta creada correctamente.", "success");
-      showToast("Cuenta creada. Elegí un curso o membresía para habilitar tu panel.");
+      await saveClubRequest();
     } else {
-      setMemberAuthFeedback("Cuenta creada. Revisá tu email para confirmarla.", "success");
-      showToast("Cuenta creada. Revisá tu email y luego elegí un curso o membresía.");
+      setMemberAuthFeedback("Revisá tu email para confirmar la cuenta y enviar la solicitud.", "success");
     }
   } catch (error) {
     const message = error.message || "No pudimos crear la cuenta.";
     setMemberAuthFeedback(message);
     showToast(message);
+  } finally {
+    requestButton.disabled = false;
   }
 };
+
+if (enrollmentInvite) {
+  const inviteDialog = document.createElement("dialog");
+  inviteDialog.innerHTML = `<h2>Activá tu cuenta de alumno</h2>
+    <form><label>Elegí tu contraseña<input name="password" type="password" autocomplete="new-password"
+      minlength="8" required></label><button class="btn primary">Guardar contraseña</button>
+      <p role="status"></p></form>`;
+  document.body.append(inviteDialog);
+  const form = inviteDialog.querySelector("form");
+  const button = form.querySelector("button");
+  const feedback = form.querySelector('[role="status"]');
+  button.disabled = true;
+  Promise.resolve(clubAuth.ready).then(() => {
+    button.disabled = !clubAuth.user;
+    feedback.textContent = clubAuth.user
+      ? `Activando ${clubAuth.user.email}`
+      : "La invitación venció o no es válida. Pedile a MUSIK una nueva invitación.";
+    if (!inviteDialog.open) inviteDialog.showModal();
+  });
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    if (!clubAuth.user) return;
+    button.disabled = true;
+    try {
+      await clubAuth.updatePassword(form.elements.password.value);
+      location.replace("member.html");
+    } catch (error) {
+      feedback.textContent = friendlyAuthError(error);
+      button.disabled = false;
+    }
+  };
+}
 document.querySelector("#google-logout").onclick = () =>
   window.MusikAuth.signOut();
 function openBooking(id) {
@@ -303,7 +373,10 @@ document.querySelector("#booking-form").onsubmit = async (e) => {
       }
       if (error?.code === "23505")
         throw new Error("Ya tenés una reserva para esta actividad.");
-      saved = !error;
+      if (error) throw new Error(error.code === "42501"
+        ? "Necesitás la aprobación de MUSIK para reservar."
+        : "No pudimos guardar la reserva. Intentá nuevamente.");
+      saved = true;
     }
     if (!saved) {
       const bookings = JSON.parse(
@@ -451,11 +524,11 @@ if (installedApp) {
       ]);
     } catch {}
     await finishAppSplash();
-    if (auth.user) {
+    if (auth.user && !restoredAccessMessage && !enrollmentInvite && !requestedFromLink) {
       location.replace("member.html?app=1");
       return;
     }
-    openInstalledLogin();
+    if (!enrollmentInvite) openInstalledLogin();
   };
   resolveInstalledSession();
 }
@@ -550,12 +623,8 @@ async function loadClubDownloads() {
     defaultDownloads;
   const client = window.MusikAuth?.client;
   if (client) {
-    const { data, error } = await client
-      .from("member_downloads")
-      .select("*")
-      .eq("enabled", true)
-      .order("created_at", { ascending: false });
-    if (!error && data?.length) items = data;
+    const { data, error } = await client.rpc("get_member_download_catalog");
+    if (!error) items = data || [];
   }
   renderClubDownloads(items);
   return items;
@@ -567,11 +636,19 @@ async function downloadResource(item) {
     return;
   }
   try {
-    let url = item.external_url;
-    if (item.file_path) {
+    const { data: allowed, error: accessError } = await window.MusikAuth.client.rpc("has_active_club_access");
+    if (accessError || !allowed) {
+      showToast("La descarga requiere aprobación de MUSIK Club.");
+      return;
+    }
+    const { data: resource, error: resourceError } = await window.MusikAuth.client
+      .from("member_downloads").select("file_path,external_url").eq("id", item.id).single();
+    if (resourceError) throw resourceError;
+    let url = resource.external_url;
+    if (resource.file_path) {
       const { data, error } = await window.MusikAuth.client.storage
         .from("member-downloads")
-        .createSignedUrl(item.file_path, 60);
+        .createSignedUrl(resource.file_path, 60);
       if (error) throw error;
       url = data.signedUrl;
     }

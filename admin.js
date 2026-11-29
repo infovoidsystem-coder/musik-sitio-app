@@ -35,7 +35,64 @@ const memberList=document.querySelector('#admin-members');
 function saveMembers(){localStorage.setItem('musik-members',JSON.stringify(members));renderMembers()}
 function renderMembers(){memberList.innerHTML=members.map(m=>`<article class="admin-content-item"><div class="content-icon" style="--accent:${m.status==='activo'?'#00eaf2':'#ffb020'}">${m.name.charAt(0).toUpperCase()}</div><div class="content-info"><small>${m.plan}${m.artist_name?` · ${m.artist_name}`:''}</small><h3>${m.name}</h3><p>${m.email} · ${m.status==='activo'?'Activo':'Pendiente'}</p></div><button class="delete-banner" data-delete-member="${m.id}" aria-label="Eliminar">×</button><button class="toggle ${m.status==='activo'?'on':''}" data-member-toggle="${m.id}" aria-label="${m.status==='activo'?'Pausar':'Activar'}"></button></article>`).join('')||'<p class="empty-admin">Todavía no agregaste miembros.</p>';document.querySelector('#active-members').textContent=members.filter(m=>m.status==='activo').length;document.querySelector('#total-members').textContent=members.length;document.querySelector('#pending-members').textContent=members.filter(m=>m.status==='pendiente').length;memberList.querySelectorAll('[data-member-toggle]').forEach(btn=>btn.onclick=async()=>{const m=members.find(x=>String(x.id)===String(btn.dataset.memberToggle));if(!m)return;const next=m.status==='activo'?'pendiente':'activo';m.status=next;saveMembers();if(m.real){const client=window.MusikAuth?.client;if(client){try{await client.from('profiles').update({account_status:next}).eq('id',m.id);const{data:rows}=await client.from('memberships').select('id').eq('user_id',m.id).order('created_at',{ascending:false}).limit(1);if(rows&&rows[0]){await client.from('memberships').update(next==='activo'?{status:'active',ends_at:null}:{status:'cancelled',ends_at:new Date().toISOString()}).eq('id',rows[0].id);typeof showToast==='function'&&showToast(next==='activo'?'Membresía reactivada en Supabase ✓':'Membresía cancelada: el alumno pierde el acceso al Club ✓')}else if(next!=='activo'){typeof showToast==='function'&&showToast('Perfil pausado. Este alumno no tiene una fila de membresía para cancelar (revisá si el acceso viene de un curso).')}}catch(err){typeof showToast==='function'&&showToast('No se sincronizó con Supabase: '+(err.message||err))}}}});memberList.querySelectorAll('[data-delete-member]').forEach(btn=>btn.onclick=()=>{members=members.filter(x=>String(x.id)!==String(btn.dataset.deleteMember));saveMembers()})}
 async function loadMembers(){const client=window.MusikAuth?.client;if(!client)return renderMembers();const fields='id,email,full_name,artist_name,role,phone,document_number,birth_date,address,emergency_contact,current_course,membership_label,account_status,admin_notes,access_mode,access_ends_at,content_enabled,created_at',profileFields='id,email,full_name,artist_name,role,phone,document_number,birth_date,address,emergency_contact,current_course,membership_label,account_status,admin_notes,created_at';let result=await client.from('profiles').select(fields).order('created_at',{ascending:false});if(result.error)result=await client.from('profiles').select(profileFields).order('created_at',{ascending:false});if(result.error)result=await client.from('profiles').select('id,email,full_name,role,phone,created_at').order('created_at',{ascending:false});const{data,error}=result;if(error||!data?.length)return renderMembers();const savedDetails=JSON.parse(localStorage.getItem('musik-member-profiles')||'{}');const real=data.map(profile=>{const cached=savedDetails[profile.id]||{};const isAdmin=profile.role==='admin';return{id:profile.id,name:profile.full_name||profile.email?.split('@')[0]||'Usuario MUSIK',artist_name:profile.artist_name||cached.artist_name||'',email:profile.email,phone:profile.phone||cached.phone||'',document_number:profile.document_number||cached.document_number||'',birth_date:profile.birth_date||cached.birth_date||'',address:profile.address||cached.address||'',emergency_contact:profile.emergency_contact||cached.emergency_contact||'',course:profile.current_course||cached.course||'',plan:profile.membership_label||cached.plan||(isAdmin?'Administrador':'Cuenta registrada'),status:profile.account_status||cached.status||(isAdmin?'activo':'pendiente'),notes:profile.admin_notes||cached.notes||'',access_mode:profile.access_mode||cached.access_mode||'automatic',access_ends_at:profile.access_ends_at||cached.access_ends_at||'',content_enabled:profile.content_enabled??cached.content_enabled??true,real:true}});const realEmails=new Set(real.map(item=>item.email?.toLowerCase()));members=[...real,...members.filter(item=>!realEmails.has(item.email?.toLowerCase()))];renderMembers()}
-const memberDialog=document.querySelector('#new-member-dialog');document.querySelector('#new-member').onclick=()=>memberDialog.showModal();document.querySelector('.member-close').onclick=()=>memberDialog.close();document.querySelector('#member-form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);members.unshift({id:Date.now(),name:f.get('name'),artist_name:f.get('artist_name'),email:f.get('email'),plan:f.get('plan'),status:f.get('status')});saveMembers();memberDialog.close();e.target.reset();showToast('Miembro agregado al Club ✓')};
+const memberDialog = document.querySelector('#new-member-dialog');
+const inviteStudentForm = document.querySelector('#member-form');
+document.querySelector('#new-member').textContent = '+ Invitar alumno';
+document.querySelector('#new-member').onclick = () => memberDialog.showModal();
+document.querySelector('.member-close').onclick = () => memberDialog.close();
+memberDialog.querySelector('.kicker').textContent = 'ALTA DE ALUMNO';
+memberDialog.querySelector('h2').textContent = 'Invitar alumno';
+inviteStudentForm.innerHTML = `
+  <div class="form-row">
+    <label>Nombre completo<input name="name" required maxlength="100" autocomplete="name"></label>
+    <label>Email<input name="email" type="email" required maxlength="254" autocomplete="email"></label>
+  </div>
+  <div class="form-row">
+    <label>DNI / documento<input name="document_number" required maxlength="30"></label>
+    <label>Teléfono<input name="phone" type="tel" required maxlength="40" autocomplete="tel"></label>
+  </div>
+  <label>Domicilio<input name="address" required maxlength="180" autocomplete="street-address"></label>
+  <div class="form-row">
+    <label>Fecha de nacimiento <small>Opcional</small><input name="birth_date" type="date"></label>
+    <label>Nombre artístico <small>Opcional</small><input name="artist_name" maxlength="80"></label>
+  </div>
+  <label>Contacto de emergencia <small>Opcional</small><input name="emergency_contact" maxlength="120"></label>
+  <p>El alumno recibe un enlace para elegir su contraseña. El curso se asigna desde Cursos y alumnos.</p>
+  <p role="status"></p>
+  <button type="submit" class="btn primary">Enviar invitación</button>`;
+inviteStudentForm.onsubmit = async (event) => {
+  event.preventDefault();
+  const client = window.MusikAuth?.client;
+  const feedback = inviteStudentForm.querySelector('[role="status"]');
+  if (!client) {
+    feedback.textContent = 'La conexión con Supabase no está disponible.';
+    return;
+  }
+  const button = inviteStudentForm.querySelector('[type="submit"]');
+  button.disabled = true;
+  feedback.textContent = 'Enviando invitación…';
+  try {
+    const body = Object.fromEntries(new FormData(inviteStudentForm));
+    const { data, error } = await client.functions.invoke('invite-student', { body });
+    if (error || !data?.invited) {
+      let detail;
+      try { detail = (await error?.context?.json())?.error; } catch {}
+      feedback.textContent = detail || 'No pudimos confirmar el envío. Revisá si la cuenta aparece en Miembros antes de reintentar.';
+      return;
+    }
+    inviteStudentForm.reset();
+    feedback.textContent = '';
+    memberDialog.close();
+    showToast(data.profile_saved
+      ? 'Invitación enviada. Ya podés asignar el curso.'
+      : 'Invitación enviada. Revisá los datos de la ficha en Miembros.');
+    loadMembers();
+  } catch {
+    feedback.textContent = 'No pudimos confirmar el envío. Revisá Miembros antes de reintentar.';
+  } finally {
+    button.disabled = false;
+  }
+};
 renderMembers();setTimeout(loadMembers,700);
 
 const defaultPlans=[{id:1,name:'Starter',price:12000,tagline:'Lo esencial para arrancar en el Club.',benefits:['Acceso a contenidos base','Descuentos en eventos'],enabled:true},{id:2,name:'Pro Club',price:22000,tagline:'La experiencia completa de Musik.',benefits:['Todo el contenido','Clases en vivo seleccionadas','Eventos exclusivos incluidos'],enabled:true}];
@@ -114,7 +171,7 @@ courseGroupView.querySelector('#group-new-content').before(manualEnrollmentButto
 const manualEnrollmentDialog = document.createElement('dialog');
 manualEnrollmentDialog.innerHTML = `
   <h2>Asignar alumno a un curso</h2>
-  <p>Para una prueba sin cobro, habilitá también el acceso manual en la ficha.</p>
+  <p>Esta inscripción habilita el material del curso. La aprobación del Club se gestiona por separado.</p>
   <form>
     <label>Alumno<select name="student" required></select></label>
     <label>Curso<select name="course" required></select></label>
@@ -164,6 +221,7 @@ manualEnrollmentForm.onsubmit = async event => {
       user_id: manualEnrollmentForm.elements.student.value,
       course_id: manualEnrollmentForm.elements.course.value,
       status: 'active',
+      access_granted_by_admin: true,
     });
     if (error) throw error;
     manualEnrollmentDialog.close();
@@ -177,3 +235,54 @@ manualEnrollmentForm.onsubmit = async event => {
     manualEnrollmentSubmit.disabled = false;
   }
 };
+
+const admissions = document.createElement('section');
+admissions.className = 'admin-card';
+admissions.innerHTML = `<div class="admin-card-head"><div><h2>Solicitudes al Club</h2>
+  <p>La aprobación habilita el Club. Las inscripciones se gestionan desde Cursos y alumnos.</p></div></div>
+  <div aria-live="polite" data-admissions></div>`;
+document.querySelector('[data-admin-view="members"]').append(admissions);
+const admissionList = admissions.querySelector('[data-admissions]');
+const admissionLabels = { pending: 'Pendiente', approved: 'Aprobada', denied: 'Rechazada' };
+
+async function loadAdmissions() {
+  const client = window.MusikAuth?.client;
+  if (!client) return;
+  admissionList.textContent = 'Cargando solicitudes…';
+  const { data, error } = await client.from('profiles')
+    .select('id,full_name,email,club_admission')
+    .in('club_admission', ['pending', 'approved', 'denied'])
+    .order('created_at', { ascending: false });
+  if (error) {
+    admissionList.textContent = 'No pudimos cargar las solicitudes al Club.';
+    return;
+  }
+  admissionList.textContent = data.length ? '' : 'Todavía no hay solicitudes.';
+  for (const item of data) {
+    const row = document.createElement('article');
+    row.className = 'admin-member';
+    const detail = document.createElement('p');
+    detail.textContent = `${item.full_name || item.email} · ${item.email} · ${admissionLabels[item.club_admission]}`;
+    row.append(detail);
+    for (const status of ['approved', 'denied']) {
+      if (item.club_admission === status) continue;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'preview-link';
+      button.textContent = status === 'approved' ? 'Aprobar'
+        : item.club_admission === 'approved' ? 'Revocar Club' : 'Rechazar';
+      button.onclick = async () => {
+        row.querySelectorAll('button').forEach(control => { control.disabled = true; });
+        const { data: updated, error: saveError } = await client.from('profiles')
+          .update({ club_admission: status }).eq('id', item.id)
+          .eq('club_admission', item.club_admission).select('id').maybeSingle();
+        showToast(saveError || !updated ? 'No pudimos actualizar la solicitud.' : 'Solicitud actualizada.');
+        loadAdmissions();
+      };
+      row.append(button);
+    }
+    admissionList.append(row);
+  }
+}
+
+document.querySelector('[data-admin-tab="members"]').addEventListener('click', loadAdmissions);

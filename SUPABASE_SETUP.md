@@ -95,6 +95,14 @@ El alumno completa sus datos antes de ir a Mercado Pago. `create-checkout` guard
 
 Aplicá `supabase/functional_access.sql` en el entorno de prueba después de `access_controls.sql`, `course_content_workflow.sql` y `member_downloads.sql`. En **Cursos y alumnos → Asignar alumno**, inscribí cada cuenta de prueba en un curso distinto. En **Miembros**, habilitá el acceso manual de ambas cuentas. Publicá un archivo distinto para cada curso y comprobá con sesiones separadas que cada alumno solo vea y pueda abrir el suyo. Probá también pausar el acceso y volver a entrar con esa cuenta.
 
+### Alta de alumnos y solicitudes del Club
+
+Con `functional_access.sql` ya aplicado, ejecutá `supabase/club_admission.sql`. Crea las columnas necesarias, carga los programas faltantes sin cambiar los precios existentes y separa la aprobación del Club del acceso a cada curso. Revisá los socios existentes antes de habilitar este flujo: las cuentas previas necesitan una aprobación explícita para conservar el acceso al Club.
+
+Desplegá `invite-student` con la cuenta de Supabase del proyecto y agregá `https://infovoidsystem-coder.github.io/musik-sitio-app/club.html?invite=1` a las URLs de redirección de Authentication. Usá la URL equivalente si cambia el dominio. Probá que la invitación llegue y abra el formulario para elegir contraseña.
+
+En **Miembros → Invitar alumno**, completá la ficha. En **Cursos y alumnos → Asignar alumno**, habilitá el curso. Las solicitudes del público se aprueban desde **Miembros → Solicitudes al Club**.
+
 ### Puntos, premios y progreso académico
 
 Ejecutá también `supabase/loyalty_points.sql`. Esta migración crea el saldo de puntos, movimientos, premios y asignaciones. Cada pago online realizado desde la página y confirmado por Mercado Pago suma automáticamente 250 puntos; las cargas manuales no suman puntos de compra. Cada curso completado suma 500 puntos. Desde el panel de administración se pueden crear premios, ajustar puntajes y asignar beneficios manualmente.

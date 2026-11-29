@@ -1,4 +1,4 @@
-const CACHE = "musik-club-v93";
+const CACHE = "musik-club-v94";
 const ASSETS = [
   "./club.html",
   "./member.html",

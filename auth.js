@@ -92,16 +92,25 @@
     paint(data.user);
     return data;
   };
-  api.signUpPassword = async (name, email, password) => {
-    if (!client) return false;
-    const redirectTo = new URL("club.html#planes", location.href).href;
+  api.signUpPassword = async (name, email, password, { clubRequest = false } = {}) => {
+    if (!client) throw new Error("El servicio de acceso no está disponible.");
+    const redirectTo = new URL("club.html", location.href).href;
     const { data, error } = await client.auth.signUp({
       email,
       password,
-      options: { emailRedirectTo: redirectTo, data: { full_name: name } },
+      options: {
+        emailRedirectTo: redirectTo,
+        data: { full_name: name, club_request: clubRequest },
+      },
     });
     if (error) throw error;
     paint(data.user);
+    return data;
+  };
+  api.requestClubAdmission = async () => {
+    if (!client) throw new Error("El servicio de acceso no está disponible.");
+    const { data, error } = await client.rpc("request_club_admission");
+    if (error) throw error;
     return data;
   };
   api.sendPasswordReset = async (email) => {

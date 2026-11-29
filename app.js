@@ -160,8 +160,49 @@ const publicDownloadGrid=document.querySelector('#public-download-grid');
 const publicDownloadFallback=[{id:'demo-tip',category:'tip',title:'Checklist antes de tocar',description:'Preparación de cabina, niveles, cues y organización para llegar listo a cada set.',file_name:'Checklist Musik.pdf',enabled:true},{id:'demo-track',category:'track',title:'Warm-up tools · Vol. 01',description:'Recursos y referencias para trabajar aperturas y construcción de energía.',file_name:'Audio pack',enabled:true},{id:'demo-material',category:'material',title:'Guía de selección musical',description:'Un método simple para ordenar música, momentos y energía de un set.',file_name:'Guía Musik.pdf',enabled:true}];
 const escapeDownload=value=>String(value||'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 function renderPublicDownloads(items){if(!publicDownloadGrid)return;publicDownloadGrid.innerHTML=items.filter(item=>item.enabled!==false).map((item,index)=>`<article class="public-download-card"><div class="public-download-top"><span>${escapeDownload(item.category||'material')}</span><b>${String(index+1).padStart(2,'0')}</b></div><h3>${escapeDownload(item.title)}</h3><p>${escapeDownload(item.description)}</p><small>${escapeDownload(item.file_name||'Recurso MUSIK')}</small><button data-public-download="${escapeDownload(item.id)}">${window.MusikAuth?.user?'Descargar recurso ↓':'Ingresar para descargar →'}</button></article>`).join('')||'<p class="download-empty">Próximamente vas a encontrar nuevos recursos MUSIK.</p>';publicDownloadGrid.querySelectorAll('[data-public-download]').forEach(button=>button.onclick=()=>downloadPublicResource(items.find(item=>String(item.id)===button.dataset.publicDownload)))}
-async function loadPublicDownloads(){let items=publicDownloadFallback;renderPublicDownloads(items);const client=window.MusikAuth?.client;if(client){const{data,error}=await client.from('member_downloads').select('*').eq('enabled',true).order('created_at',{ascending:false});if(!error&&data?.length){items=data;renderPublicDownloads(items)}}return items}
-async function downloadPublicResource(item){if(!window.MusikAuth?.user){modal.showModal();showToast('Ingresá como miembro para descargar.');return}try{let url=item.external_url;if(item.file_path){const{data,error}=await window.MusikAuth.client.storage.from('member-downloads').createSignedUrl(item.file_path,60);if(error)throw error;url=data.signedUrl}if(!url){showToast('Este recurso es una demostración.');return}window.open(url,'_blank','noopener');showToast('Descarga autorizada ✓')}catch(_error){showToast('No pudimos generar la descarga. Intentá nuevamente.')}}
+async function loadPublicDownloads() {
+  let items = publicDownloadFallback;
+  const client = window.MusikAuth?.client;
+  if (client) {
+    const { data, error } = await client.rpc('get_member_download_catalog');
+    if (!error) items = data || [];
+  }
+  renderPublicDownloads(items);
+  return items;
+}
+
+async function downloadPublicResource(item) {
+  const auth = window.MusikAuth;
+  if (!auth?.user) {
+    modal.showModal();
+    showToast('Ingresá como miembro para descargar.');
+    return;
+  }
+  try {
+    const { data: resource, error } = await auth.client.from('member_downloads')
+      .select('file_path,external_url').eq('id', item.id).maybeSingle();
+    if (error) throw error;
+    if (!resource) {
+      showToast('La descarga requiere aprobación de MUSIK Club.');
+      return;
+    }
+    let url = resource.external_url;
+    if (resource.file_path) {
+      const { data, error: signingError } = await auth.client.storage
+        .from('member-downloads').createSignedUrl(resource.file_path, 60);
+      if (signingError) throw signingError;
+      url = data.signedUrl;
+    }
+    if (!url) {
+      showToast('Este recurso todavía no tiene un archivo.');
+      return;
+    }
+    window.open(url, '_blank', 'noopener');
+    showToast('Descarga autorizada.');
+  } catch {
+    showToast('No pudimos generar la descarga. Intentá nuevamente.');
+  }
+}
 loadPublicDownloads();setTimeout(loadPublicDownloads,1000);
 
 /* Algunos navegadores no propagan PLAY desde el iframe: sincronizamos su estado real. */
