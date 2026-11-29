@@ -103,3 +103,77 @@ const adminThemeKey='musik-admin-theme';
 function applyAdminTheme(theme){document.body.classList.toggle('theme-light',theme==='light');const button=document.querySelector('#admin-theme-toggle');if(button){button.textContent=theme==='light'?'☾ Modo oscuro':'☀ Modo claro';button.setAttribute('aria-pressed',String(theme==='light'))}}
 let adminTheme='dark';try{adminTheme=localStorage.getItem(adminThemeKey)||'dark'}catch{}applyAdminTheme(adminTheme);
 const adminThemeButton=document.createElement('button');adminThemeButton.id='admin-theme-toggle';adminThemeButton.className='theme-toggle';adminThemeButton.type='button';adminThemeButton.setAttribute('aria-label','Cambiar fondo del panel');document.querySelector('.admin-header-actions')?.prepend(adminThemeButton);applyAdminTheme(adminTheme);adminThemeButton.onclick=()=>{adminTheme=document.body.classList.contains('theme-light')?'dark':'light';try{localStorage.setItem(adminThemeKey,adminTheme)}catch{}applyAdminTheme(adminTheme)};
+
+// Manual enrollment leaves payment records and existing course progress intact.
+const manualEnrollmentButton = document.createElement('button');
+manualEnrollmentButton.type = 'button';
+manualEnrollmentButton.className = 'preview-link';
+manualEnrollmentButton.textContent = 'Asignar alumno';
+courseGroupView.querySelector('#group-new-content').before(manualEnrollmentButton);
+
+const manualEnrollmentDialog = document.createElement('dialog');
+manualEnrollmentDialog.innerHTML = `
+  <h2>Asignar alumno a un curso</h2>
+  <p>Para una prueba sin cobro, habilitá también el acceso manual en la ficha.</p>
+  <form>
+    <label>Alumno<select name="student" required></select></label>
+    <label>Curso<select name="course" required></select></label>
+    <button type="submit" class="btn primary">Guardar inscripción</button>
+    <button type="button" data-close>Cancelar</button>
+  </form>`;
+document.body.append(manualEnrollmentDialog);
+const manualEnrollmentForm = manualEnrollmentDialog.querySelector('form');
+const manualEnrollmentSubmit = manualEnrollmentForm.querySelector('[type="submit"]');
+manualEnrollmentDialog.querySelector('[data-close]').onclick = () => manualEnrollmentDialog.close();
+
+manualEnrollmentButton.onclick = async () => {
+  const client = window.MusikAuth?.client;
+  if (!client) return showToast('Conectá Supabase para asignar un curso.');
+  manualEnrollmentButton.disabled = true;
+  try {
+    const [students, courses] = await Promise.all([
+      client.from('profiles').select('id,full_name,email').eq('role', 'student').order('full_name'),
+      client.from('courses').select('id,title').eq('active', true).order('title'),
+    ]);
+    if (students.error || courses.error) throw students.error || courses.error;
+    manualEnrollmentForm.elements.student.replaceChildren(
+      new Option('Seleccioná un alumno', ''),
+      ...students.data.map(student => new Option(
+        student.full_name ? `${student.full_name} · ${student.email}` : student.email, student.id,
+      )),
+    );
+    manualEnrollmentForm.elements.course.replaceChildren(
+      new Option('Seleccioná un curso', ''),
+      ...courses.data.map(course => new Option(course.title, course.id)),
+    );
+    manualEnrollmentDialog.showModal();
+  } catch {
+    showToast('No pudimos cargar los alumnos y cursos.');
+  } finally {
+    manualEnrollmentButton.disabled = false;
+  }
+};
+
+manualEnrollmentForm.onsubmit = async event => {
+  event.preventDefault();
+  manualEnrollmentSubmit.disabled = true;
+  try {
+    const client = window.MusikAuth?.client;
+    if (!client) throw new Error('Supabase no está conectado.');
+    const { error } = await client.from('enrollments').insert({
+      user_id: manualEnrollmentForm.elements.student.value,
+      course_id: manualEnrollmentForm.elements.course.value,
+      status: 'active',
+    });
+    if (error) throw error;
+    manualEnrollmentDialog.close();
+    showToast('Inscripción guardada.');
+    loadCourseGroups();
+  } catch (error) {
+    showToast(error.code === '23505'
+      ? 'Ya existe una inscripción de ese alumno en el curso.'
+      : 'No pudimos guardar la inscripción.');
+  } finally {
+    manualEnrollmentSubmit.disabled = false;
+  }
+};

@@ -91,6 +91,10 @@ El alumno completa sus datos antes de ir a Mercado Pago. `create-checkout` guard
 
 `label_track_workflow.sql` separa dos decisiones distintas: **aprobar para el sello MUSIK** y **publicar en el sitio**. Un track aprobado no se muestra públicamente hasta que el administrador elige expresamente “Publicar en el sitio”.
 
+### Prueba de acceso y contenidos sin cobro
+
+Aplicá `supabase/functional_access.sql` en el entorno de prueba después de `access_controls.sql`, `course_content_workflow.sql` y `member_downloads.sql`. En **Cursos y alumnos → Asignar alumno**, inscribí cada cuenta de prueba en un curso distinto. En **Miembros**, habilitá el acceso manual de ambas cuentas. Publicá un archivo distinto para cada curso y comprobá con sesiones separadas que cada alumno solo vea y pueda abrir el suyo. Probá también pausar el acceso y volver a entrar con esa cuenta.
+
 ### Puntos, premios y progreso académico
 
 Ejecutá también `supabase/loyalty_points.sql`. Esta migración crea el saldo de puntos, movimientos, premios y asignaciones. Cada pago online realizado desde la página y confirmado por Mercado Pago suma automáticamente 250 puntos; las cargas manuales no suman puntos de compra. Cada curso completado suma 500 puntos. Desde el panel de administración se pueden crear premios, ajustar puntajes y asignar beneficios manualmente.
