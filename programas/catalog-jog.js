@@ -71,11 +71,11 @@
   wheel.addEventListener("pointerdown", (e) => {
     dragging = true;
     wheel.setPointerCapture(e.pointerId);
-    const rect = wheel.getBoundingClientRect();
+    const rect = dial.getBoundingClientRect();
     center = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
     previousAngle = angleFromEvent(e);
     wheel.classList.add("dragging");
-    wheel.focus();
+    wheel.focus({ preventScroll: true });
   });
   wheel.addEventListener("pointermove", (e) => {
     if (!dragging) return;
@@ -94,6 +94,7 @@
   }
   wheel.addEventListener("pointerup", endDrag);
   wheel.addEventListener("pointercancel", endDrag);
+  wheel.addEventListener("lostpointercapture", endDrag);
   wheel.addEventListener("wheel", (e) => {
     setRotation((index + (e.deltaY > 0 ? 1 : -1)) * step, true);
     e.preventDefault();

@@ -5,9 +5,21 @@
   min-width: 0;
   overflow: visible;
 }
+.program-catalog .jog-select {
+  width: 100%;
+  min-width: 0;
+  justify-self: stretch;
+}
 .program-catalog .cdj-course-deck {
-  width: min(100%, 365px);
+  width: min(100%, 380px);
   box-sizing: border-box;
+}
+.program-catalog .jog-screen-row { white-space: nowrap; }
+.program-catalog #jog-tag { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.program-catalog .course-change .jog-screen-glow { animation-name: jog-screen-flash; }
+@keyframes jog-screen-flash {
+  0%, 100% { filter: brightness(1); }
+  35% { filter: brightness(1.35); }
 }
 .cdj-wheel-area { position: relative; }
 .cdj-wheel-area .jog-dial {
@@ -74,7 +86,7 @@
 
 @media (max-height: 800px), (max-width: 900px) {
   .program-catalog .catalog-layout { padding-top: 24px; }
-  .program-catalog .cdj-course-deck { width: min(100%, 326px); padding: 10px 14px 13px; }
+  .program-catalog .cdj-course-deck { width: min(100%, 320px); padding: 10px 14px 13px; }
   .program-catalog .jog-screen-glow { min-height: 0; padding: 8px 10px; }
   .program-catalog .jog-wave { height: 19px; margin-block: 5px; }
   .program-catalog .jog-screen-data { margin-top: 5px; }
@@ -91,9 +103,9 @@
 }
 
 @media (max-height: 570px) {
-  .program-catalog .cdj-course-deck { display: flex; flex-direction: column; }
-  .program-catalog .cdj-transport { margin: 9px 0 4px; }
-  .program-catalog .cdj-loop-row { order: 1; }
-  .program-catalog .cdj-wheel-area { order: 2; }
-  .program-catalog .cdj-brand { order: 3; }
+  .program-catalog .catalog-layout { padding-top: 12px; }
+  .program-catalog .cdj-transport { margin-top: 8px; }
+  .cdj-wheel-area .jog-dial {
+    width: min(calc(100% - 52px), clamp(96px, calc(100svh - 378px), 180px));
+  }
 }
