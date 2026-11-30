@@ -1,9 +1,14 @@
 (() => {
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-  if (location.hash) {
-    window.scrollTo(0, 0);
-    window.addEventListener("load", () => window.scrollTo(0, 0), { once: true });
-  }
+  const asset = (path) => new URL(path, scriptUrl).href;
+  const scriptUrl = document.currentScript.src;
+  const layout = document.createElement("link");
+  layout.rel = "stylesheet";
+  layout.href = asset("public-layout.css?v=1");
+  document.head.append(layout);
+  const language = document.createElement("script");
+  language.src = asset("public-language.js?v=1");
+  document.head.append(language);
   if (!document.querySelector('link[data-musik-hardware]')) {
     const hardware = document.createElement('link');
     hardware.rel = 'stylesheet';
@@ -47,7 +52,10 @@
       button.setAttribute("aria-pressed", String(active));
     });
     const factor = next === "large" ? 1.2 : next === "medium" ? 1.1 : 1;
-    document.querySelectorAll("main p,main h1,main h2,main h3,main h4,main li,main label,main small,main .product-copy a,footer p,footer a").forEach(element => {
+    root.style.setProperty("--public-text-scale", factor);
+    const elements = document.querySelectorAll("main p,main h1,main h2,main h3,main h4,main li,main label,main small,main .product-copy a,footer p,footer a");
+    elements.forEach(element => {
+      if (element.matches(".club-hero h1, #program-title, .catalog-hero h1, .shop-hero h1, .news-main h3, .program-main h3, .program-grid h3, .app-copy h2, .section-head h2:is(.booking *, .club-downloads *, .home-downloads *, .events *), .about-heading h2, .about-history h3, .about-team h3, .founder-copy h3, .plan h3[data-price]")) return;
       if (!element.dataset.musikBaseSize) element.dataset.musikBaseSize = String(parseFloat(getComputedStyle(element).fontSize));
       element.style.fontSize = `${Number(element.dataset.musikBaseSize) * factor}px`;
     });
@@ -55,6 +63,7 @@
 
   const mount = () => {
     if (document.querySelector(".site-theme-toggle")) return;
+    root.classList.add("public-site");
     const tools = document.createElement("div");
     tools.className = "site-tools";
     tools.setAttribute("aria-label", "Apariencia y tamaño del texto");
@@ -69,32 +78,34 @@
     const clubButton = header?.querySelector(".cdj-load");
     if (header) header.insertBefore(tools, clubButton || null);
     else document.body.append(tools);
+    if (header && !document.querySelector(".mobile-nav")) header.classList.add("needs-mobile-menu");
     applyTheme(initial);
     applyFontSize(localStorage.getItem(fontStorageKey) || "normal");
     if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-    const headerOffset = () => (document.querySelector(".public-header")?.offsetHeight || 0) + 12;
-    const scrollToSection = (hash, smooth = false) => {
-      if (!hash || hash === "#") {
-        scrollTo({ top: 0, behavior: smooth ? "smooth" : "auto" });
-        return;
+    const pathName = (url) => url.pathname.replace(/\/index\.html$/, "/");
+    const navLinks = document.querySelectorAll(".public-header nav a, .mobile-nav a");
+    const syncNav = () => {
+      const current = new URL(location.href);
+      for (const link of navLinks) {
+        const destination = new URL(link.href);
+        const onProgram = document.body.hasAttribute("data-program") && destination.pathname.endsWith("/programas/index.html");
+        const defaultSection = current.pathname.endsWith("/club.html") ? "#app" : "#inicio";
+        const active = (pathName(destination) === pathName(current) &&
+          (destination.hash || defaultSection) === (current.hash || defaultSection)) || onProgram;
+        link.classList.toggle("active", active);
+        if (active) link.setAttribute("aria-current", destination.hash ? "location" : "page");
+        else link.removeAttribute("aria-current");
       }
-      const target = document.getElementById(decodeURIComponent(hash.slice(1)));
-      if (!target) return;
-      const top = Math.max(0, target.getBoundingClientRect().top + scrollY - headerOffset());
-      scrollTo({ top, behavior: smooth ? "smooth" : "auto" });
     };
-    const currentPath = location.pathname.replace(/\/index\.html$/, "/");
-    const currentHash = location.hash || (currentPath.endsWith("/") ? "#inicio" : "");
-    document.querySelectorAll(".public-header .desktop-nav a,.public-header .program-nav a").forEach(link => {
-      const target = new URL(link.href, location.href);
-      const targetPath = target.pathname.replace(/\/index\.html$/, "/");
-      const samePage = targetPath === currentPath;
-      link.classList.toggle("active", samePage && (!target.hash || target.hash === currentHash));
-      if (target.pathname.endsWith("/programas/index.html")) {
-        target.searchParams.set("v", "cdj-full-3");
-        link.href = target.href;
-      }
-    });
+    const scrollToSection = () => {
+      const id = location.hash.slice(1);
+      const target = id && id !== "inicio" ? document.getElementById(id) : null;
+      const sticky = header && ["fixed", "sticky"].includes(getComputedStyle(header).position);
+      const onTop = !target || target === document.querySelector("main > section:first-child");
+      const top = onTop ? 0 : Math.max(0, target.getBoundingClientRect().top + scrollY - (sticky ? header.offsetHeight : 0));
+      scrollTo({ top, behavior: "instant" });
+      syncNav();
+    };
     if (!document.querySelector(".musik-page-transition")) {
       const transition = document.createElement("div");
       transition.className = "musik-page-transition";
@@ -102,23 +113,28 @@
       document.body.append(transition);
       document.addEventListener("click", event => {
         const link = event.target.closest("a[href]");
-        if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || link.target === "_blank" || link.hasAttribute("download")) return;
+        if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || (link.target && link.target !== "_self") || link.hasAttribute("download")) return;
         const url = new URL(link.href, location.href);
         if (url.origin !== location.origin) return;
-        if (url.pathname === location.pathname && url.hash) {
+        if (pathName(url) === pathName(location) && (url.search === location.search || !url.search)) {
           event.preventDefault();
-          history.pushState(null, "", url.hash);
-          scrollToSection(url.hash, true);
+          if (url.hash !== location.hash) history.pushState(null, "", location.pathname + location.search + url.hash);
+          scrollToSection();
           return;
         }
+        if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
         event.preventDefault();
         transition.classList.add("active");
         setTimeout(() => { location.href = url.href; }, 280);
       });
     }
-    addEventListener("hashchange", () => scrollToSection(location.hash, true));
-    addEventListener("pageshow", () => requestAnimationFrame(() => scrollToSection(location.hash, false)));
-    requestAnimationFrame(() => requestAnimationFrame(() => scrollToSection(location.hash, false)));
+    addEventListener("hashchange", scrollToSection);
+    addEventListener("popstate", scrollToSection);
+    addEventListener("pageshow", (event) => {
+      if (event.persisted) document.querySelector(".musik-page-transition")?.classList.remove("active");
+      requestAnimationFrame(scrollToSection);
+    });
+    scrollToSection();
   };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount, {once:true});
