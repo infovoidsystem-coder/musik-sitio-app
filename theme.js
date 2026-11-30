@@ -4,10 +4,10 @@
   const scriptUrl = document.currentScript.src;
   const layout = document.createElement("link");
   layout.rel = "stylesheet";
-  layout.href = asset("public-layout.css?v=1");
+  layout.href = asset("public-layout.css?v=2");
   document.head.append(layout);
   const language = document.createElement("script");
-  language.src = asset("public-language.js?v=1");
+  language.src = asset("public-language.js?v=2");
   document.head.append(language);
   if (!document.querySelector('link[data-musik-hardware]')) {
     const hardware = document.createElement('link');
@@ -55,7 +55,13 @@
     root.style.setProperty("--public-text-scale", factor);
     const elements = document.querySelectorAll("main p,main h1,main h2,main h3,main h4,main li,main label,main small,main .product-copy a,footer p,footer a");
     elements.forEach(element => {
-      if (element.matches(".club-hero h1, #program-title, .catalog-hero h1, .shop-hero h1, .news-main h3, .program-main h3, .program-grid h3, .app-copy h2, .section-head h2:is(.booking *, .club-downloads *, .home-downloads *, .events *), .about-heading h2, .about-history h3, .about-team h3, .founder-copy h3, .plan h3[data-price]")) return;
+      if (element.matches(`
+        .club-hero h1, #program-title, .catalog-hero h1, .shop-hero h1,
+        .news-main h3, .program-main h3, .program-grid h3, .service-card h3, .app-copy h2,
+        :is(.booking, .club-downloads, .home-downloads, .events) .section-head h2,
+        .about-heading h2, :is(.about-history, .about-team, .founder-copy) h3,
+        .plan h3[data-price]
+      `)) return;
       if (!element.dataset.musikBaseSize) element.dataset.musikBaseSize = String(parseFloat(getComputedStyle(element).fontSize));
       element.style.fontSize = `${Number(element.dataset.musikBaseSize) * factor}px`;
     });

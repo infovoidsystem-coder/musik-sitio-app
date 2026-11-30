@@ -4,7 +4,7 @@
   if (!brand) return;
 
   const storageKey = "musik-public-language";
-  const dictionaryUrl = new URL("public-en.json?v=1", document.currentScript.src);
+  const dictionaryUrl = new URL("public-en.json?v=2", document.currentScript.src);
   const root = document.documentElement;
   const brandGroup = document.createElement("div");
   brandGroup.className = "brand-language";

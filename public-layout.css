@@ -8,6 +8,8 @@
   min-width: 0;
 }
 
+.public-header .brand-language .brand span { max-width: 14ch; }
+
 .site-language {
   flex: none;
   display: inline-flex;
@@ -75,6 +77,7 @@ html[data-site-theme="light"] .site-language button[aria-pressed="true"] {
 .news-main,
 .academy-feature .program-main,
 .program-grid > article,
+.service-card,
 .app-copy,
 .club-about,
 .about-history,
@@ -115,14 +118,15 @@ html[lang="en"] .club-page .club-hero h1 { font-size: min(calc(4.65rem * var(--p
 }
 
 .public-site .news-main h3 {
-  font-size: min(calc(3.75rem * var(--public-text-scale, 1)), 9.4cqi) !important;
+  font-size: min(calc(3.75rem * var(--public-text-scale, 1)), 7.9cqi) !important;
   line-height: 1.08 !important;
 }
 
 .public-site .academy-feature .program-main h3,
-.public-site .program-grid h3 {
+.public-site .program-grid h3,
+.public-site .service-card h3 {
   width: 100%;
-  font-size: min(calc(1.85rem * var(--public-text-scale, 1)), 12cqi);
+  font-size: min(calc(1.85rem * var(--public-text-scale, 1)), 9.3cqi);
   line-height: 1.14;
   white-space: normal;
 }
@@ -131,6 +135,27 @@ html[lang="en"] .club-page .club-hero h1 { font-size: min(calc(4.65rem * var(--p
 .public-site :is(.booking, .club-downloads, .home-downloads, .events) .section-head h2 {
   font-size: min(calc(4.4rem * var(--public-text-scale, 1)), 9cqi);
   line-height: 1.12;
+}
+
+.public-site :is(.booking, .club-downloads, .home-downloads, .events) .section-head > div {
+  flex: 1;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.public-site :is(.booking, .club-downloads, .home-downloads, .events) .section-head > p {
+  flex: 0 1 38%;
+}
+
+@media (max-width: 960px) {
+  .public-site :is(.booking, .club-downloads, .home-downloads, .events) .section-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .public-site :is(.booking, .club-downloads, .home-downloads, .events) .section-head > div {
+    width: 100%;
+  }
 }
 
 .public-site .about-heading h2 {
@@ -151,6 +176,17 @@ html[lang="en"] .club-page .club-hero h1 { font-size: min(calc(4.65rem * var(--p
   font-size: clamp(24px, 3vw, 36px);
 }
 
+@media (min-width: 1221px) {
+  .topbar.public-header,
+  .program-top.public-header { grid-template-columns: auto minmax(0, 1fr) auto auto !important; }
+
+  .public-header :is(.desktop-nav, .program-nav) {
+    position: static !important;
+    grid-column: 2 !important;
+    transform: none !important;
+  }
+}
+
 @media (min-width: 1221px) and (max-width: 1470px) {
   .public-header .desktop-nav,
   .public-header .program-nav { gap: clamp(10px, 1.15vw, 16px); }
@@ -158,8 +194,19 @@ html[lang="en"] .club-page .club-hero h1 { font-size: min(calc(4.65rem * var(--p
   .public-header .brand span { letter-spacing: .05em; }
 }
 
-@media (max-width: 430px) {
+@media (max-width: 620px) {
   html[lang="en"] .hero .hero-copy h1 span { font-size: .5em !important; }
+
+  .topbar.public-header,
+  .program-top.public-header {
+    height: 105px !important;
+    grid-template-columns: 1fr auto !important;
+    grid-template-rows: 59px 34px !important;
+    align-content: center;
+  }
+
+  .public-header .cdj-load { grid-column: 2 !important; grid-row: 1; }
+  .public-header .site-tools { grid-column: 1 / -1 !important; grid-row: 2; }
 
   .public-header .brand-language .brand span {
     display: block;
@@ -197,7 +244,7 @@ html[lang="en"] .club-page .club-hero h1 { font-size: min(calc(4.65rem * var(--p
   }
 }
 
-@media (max-width: 430px) {
+@media (max-width: 620px) {
   .topbar.public-header.needs-mobile-menu,
   .program-top.public-header.needs-mobile-menu {
     grid-template-rows: 60px 34px auto !important;
