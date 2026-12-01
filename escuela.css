@@ -1,0 +1,50 @@
+.school-page {
+  min-height: 100dvh;
+  background: radial-gradient(ellipse at 24% 25%, #11242d, transparent 55%),
+    radial-gradient(ellipse at 80% 80%, #211129, transparent 48%), #0b0b10;
+}
+
+.school-main {
+  width: min(1080px, 100% - 40px);
+  margin: 0 auto;
+  padding: clamp(48px, 9vw, 115px) 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 390px);
+  gap: clamp(26px, 5vw, 70px);
+}
+
+.school-intro h1 { margin: 0 0 22px; font-size: clamp(2rem, 4.5vw, 4rem); line-height: 1.16; }
+.school-intro p { margin: 15px 0 24px; max-width: 34rem; color: #c4c3d1; line-height: 1.65; }
+.school-intro .btn { min-height: 46px; }
+.school-access { min-width: 0; }
+.school-access [role="status"]:not([hidden]), .school-login:not([hidden]) {
+  margin: 0 0 14px;
+  padding: 22px;
+  border: 1px solid #4d4559;
+  border-radius: 14px;
+  background: #17141f;
+}
+.school-access [role="status"][data-error] { color: #ffd3df; }
+.school-login:not([hidden]) { display: grid; gap: 12px; }
+.school-login input {
+  min-height: 45px;
+  width: 100%;
+  border: 1px solid #6c6277;
+  border-radius: 7px;
+  background: #100f17;
+  color: inherit;
+  padding: 9px 11px;
+  font: inherit;
+}
+.school-login .btn { justify-content: center; min-height: 45px; margin-top: 6px; }
+.school-main :is(input,button):focus-visible { outline: 2px solid #8177ff; outline-offset: 3px; }
+
+html[data-site-theme="light"] .school-page { color: #221a2d; background: #f4eff8; }
+html[data-site-theme="light"] .school-intro p { color: #554762; }
+html[data-site-theme="light"] .school-access :is([role="status"],.school-login) { background: #fffafd; border-color: #bbaac5; }
+html[data-site-theme="light"] .school-access [role="status"][data-error] { color: #842344; }
+html[data-site-theme="light"] .school-login input { background: #fff; border-color: #9f8aac; }
+
+@media (max-width: 760px) {
+  .school-main { grid-template-columns: 1fr; }
+}

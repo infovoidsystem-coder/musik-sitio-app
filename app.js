@@ -217,10 +217,68 @@ const promo=document.querySelector('#promo-carousel'),news=document.querySelecto
 try{if(!localStorage.getItem('musik-masterclass-seed-v1')){const stored=JSON.parse(localStorage.getItem('musik-banners')||'null');if(Array.isArray(stored)&&!stored.some(b=>b.id===masterclassBanner.id)){stored.unshift(masterclassBanner);localStorage.setItem('musik-banners',JSON.stringify(stored))}localStorage.setItem('musik-masterclass-seed-v1','1')}}catch{}
 try{if(!localStorage.getItem('musik-home-rotation-seed-v1')){const stored=JSON.parse(localStorage.getItem('musik-banners')||'null')||defaultBanners;homeRotationBanners.forEach(item=>{if(!stored.some(b=>b.id===item.id))stored.push(item)});localStorage.setItem('musik-banners',JSON.stringify(stored));localStorage.setItem('musik-home-rotation-seed-v1','1')}}catch{}
 function safeBanners(){try{return (JSON.parse(localStorage.getItem('musik-banners')||'null')||defaultBanners).map(b=>({...b,section:b.section||(b.id===20261022?'news':'home')}))}catch{return defaultBanners}}
-function homeBanners(){return safeBanners().filter(b=>b.enabled&&(b.section||'home')==='home')}
+function homeBanners(){
+  const enabled = safeBanners().filter(banner => banner.enabled);
+  const date = banner => Number(banner.id) >= 1e12 ? Number(banner.id) : 0;
+  return [...enabled.filter(banner => banner.section === 'home'), ...enabled.filter(banner => banner.section === 'news')]
+    .sort((a, b) => date(b) - date(a));
+}
 function newsBanners(){return safeBanners().filter(b=>b.enabled&&(b.section||'home')==='news')}
-function renderPromos(){const banners=homeBanners();if(!banners.length){promo.hidden=true;return}promo.hidden=false;promo.innerHTML=banners.map((b,i)=>{const shortTitle=b.promoTitle||(b.id===20261022?'Masterclass · Mezcla profesional':b.title);return `<article class="promo-slide ${i===bannerIndex%banners.length?'active':''}" style="--promo:${b.color||'#00eaf2'};${b.image?`background-image:linear-gradient(90deg,rgba(5,5,7,.94),rgba(5,5,7,.32)),url('${b.image}')`:''}"><div class="promo-identity"><span class="promo-signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="promo-tag">${b.eyebrow||'NOVEDAD / MUSIK'}</span></div><div class="promo-copy"><strong>${shortTitle}</strong><p>${b.text}</p></div><a href="${b.url||'#academia'}"><span>${b.cta||'Ver más'}</span> →</a><span class="promo-progress" aria-hidden="true"></span></article>`}).join('')+`<div class="promo-dots">${banners.map((_,i)=>`<button aria-label="Ver banner ${i+1}" class="${i===bannerIndex%banners.length?'active':''}" data-promo="${i}"></button>`).join('')}</div>`;promo.querySelectorAll('[data-promo]').forEach(b=>b.onclick=()=>{bannerIndex=Number(b.dataset.promo);renderPromos();restartPromos()})}
-function restartPromos(){clearInterval(promoTimer);promoTimer=setInterval(()=>{const n=homeBanners().length;if(n>1){bannerIndex=(bannerIndex+1)%n;renderPromos()}},6000)}
+function renderPromos(){
+  const banners = homeBanners();
+  promo.closest('.home-promotions').hidden = !banners.length;
+  if (!banners.length) return;
+  const current = bannerIndex % banners.length;
+  const banner = banners[current];
+  const onControl = promo.contains(document.activeElement) && document.activeElement.hasAttribute('data-promo');
+  promo.innerHTML = '<article class="promo-slide active"><div class="promo-identity"><span class="promo-signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="promo-tag"></span></div><div class="promo-copy"><strong></strong><p></p></div><a><span></span> →</a><span class="promo-progress" aria-hidden="true"></span></article><div class="promo-dots"></div>';
+  const slide = promo.querySelector('.promo-slide');
+  slide.style.setProperty('--promo', banner.color || '#00eaf2');
+  if (banner.image) {
+    slide.classList.add('promo-with-image');
+    slide.style.backgroundImage = `linear-gradient(90deg, rgba(5,5,7,.95), rgba(5,5,7,.67)), url(${JSON.stringify(banner.image)})`;
+  }
+  slide.querySelector('.promo-tag').textContent = banner.eyebrow || 'NOVEDAD / MUSIK';
+  slide.querySelector('strong').textContent = banner.promoTitle || banner.title;
+  slide.querySelector('p').textContent = banner.text || '';
+  const link = slide.querySelector('a');
+  link.href = '#academia';
+  try {
+    const destination = new URL(banner.url || '#academia', location.href);
+    if (['https:', 'http:'].includes(destination.protocol)) link.href = destination.href;
+  } catch {}
+  link.querySelector('span').textContent = banner.cta || 'Ver más';
+  if (banners.length < 2) return;
+  const dots = promo.querySelector('.promo-dots');
+  for (const [index, item] of banners.entries()) {
+    const dot = document.createElement('button');
+    dot.type = 'button';
+    dot.dataset.promo = index;
+    dot.setAttribute('aria-label', item.title || `Ver banner ${index + 1}`);
+    if (current === index) {
+      dot.classList.add('active');
+      dot.setAttribute('aria-current', 'true');
+    }
+    dot.onclick = () => {
+      bannerIndex = index;
+      renderPromos();
+      restartPromos();
+    };
+    dots.append(dot);
+  }
+  if (onControl) dots.children[current].focus({ preventScroll: true });
+}
+function restartPromos(){
+  clearInterval(promoTimer);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  promoTimer = setInterval(() => {
+    const count = homeBanners().length;
+    if (count > 1 && !document.hidden && !promo.matches(':hover, :focus-within')) {
+      bannerIndex = (bannerIndex + 1) % count;
+      renderPromos();
+    }
+  }, 6000);
+}
 function listItems(value){if(Array.isArray(value))return value;return String(value||'').split('\n').map(x=>x.trim()).filter(Boolean)}
 function renderNews(){const banners=newsBanners();if(!news)return;if(!banners.length){news.innerHTML='<p class="news-empty">No hay novedades publicadas por el momento.</p>';return}newsIndex%=banners.length;news.innerHTML=banners.map((b,i)=>{const details=listItems(b.details),prices=listItems(b.prices);return `<article class="news-card ${i===newsIndex?'active':''}" style="--news:${b.color||'#00eaf2'};${b.image?`--news-image:url('${b.image}')`:''}"><div class="news-main"><span class="news-kicker">${b.eyebrow||'NOVEDAD / MUSIK'}</span><h3>${b.title}</h3><strong class="news-callout">${i===0?'¡LLEVÁ TUS MEZCLAS A OTRO NIVEL!':b.meta||'Descubrí lo nuevo de Musik'}</strong><p>${b.text||''}</p>${details.length?`<ul>${details.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}</div><aside class="news-info"><span>INFORMACIÓN</span><h4>${b.meta||'Consultá disponibilidad'}</h4>${prices.length?`<div class="news-prices">${prices.map((x,j)=>`<p class="${j===1?'featured':''}">${x}</p>`).join('')}</div>`:''}<a class="btn primary" href="${b.url||'#academia'}" ${String(b.url||'').startsWith('http')?'target="_blank" rel="noopener"':''}>${b.cta||'Ver más'} →</a>${i===0?'<a class="news-social" href="https://www.instagram.com/musik_academy/" target="_blank" rel="noopener">Instagram · @musik_academy ↗</a>':''}<small>MUSIK | Academia de DJs y Productores</small></aside></article>`}).join('')+`<div class="news-controls"><button data-news-prev aria-label="Novedad anterior">←</button><span>${String(newsIndex+1).padStart(2,'0')} / ${String(banners.length).padStart(2,'0')}</span><button data-news-next aria-label="Novedad siguiente">→</button></div>`;news.querySelector('[data-news-prev]').onclick=()=>{newsIndex=(newsIndex-1+banners.length)%banners.length;renderNews();restartNews()};news.querySelector('[data-news-next]').onclick=()=>{newsIndex=(newsIndex+1)%banners.length;renderNews();restartNews()}}
 function restartNews(){clearInterval(newsTimer);newsTimer=setInterval(()=>{const n=newsBanners().length;if(n>1){newsIndex=(newsIndex+1)%n;renderNews()}},8000)}

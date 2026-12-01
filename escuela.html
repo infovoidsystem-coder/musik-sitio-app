@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#050507">
+  <meta name="description" content="Ingresá al portal de alumnos de la Escuela MUSIK para consultar tus cursos y materiales.">
+  <title>Escuela MUSIK · Portal de alumnos</title>
+  <link rel="icon" href="assets/musik-app-192.png">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700;800&family=Michroma&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=34">
+  <link rel="stylesheet" href="theme.css?v=11">
+  <link rel="stylesheet" href="public-header.css?v=2">
+  <link rel="stylesheet" href="public-tools.css?v=6">
+  <link rel="stylesheet" href="escuela.css">
+</head>
+<body class="school-page" data-school-entry>
+  <header class="topbar public-header">
+    <a class="brand" href="index.html"><img src="assets/musik-logo-hd.png" alt="MUSIK"><span>ACADEMIA DE MÚSICA</span></a>
+    <nav class="desktop-nav" aria-label="Navegación principal">
+      <a href="index.html">Inicio</a><a href="club.html#nosotros">Nosotros</a><a href="programas/index.html">Cursos</a><a href="escuela.html" aria-current="page">Escuela</a><a href="club.html#agenda">Reservas</a><a href="club.html#app">Club</a><a href="index.html#descargas">Descargas</a><a href="shop.html">Shop</a>
+    </nav>
+    <a class="member-btn cdj-load" href="club.html?ingresar=1"><span class="load-key">LOAD <i>↗</i></span><strong>Ingresá al Club</strong></a>
+  </header>
+  <main class="school-main">
+    <section aria-labelledby="school-title" class="school-intro">
+      <h1 id="school-title">Escuela MUSIK</h1>
+      <p>Entrá al portal de alumnos para consultar tus cursos, clases y material de estudio.</p>
+      <button class="btn primary" type="button" id="school-entry" aria-controls="school-login" aria-expanded="false">Ingresar como alumno <span aria-hidden="true">→</span></button>
+      <p>Acceso para alumnos con un curso habilitado por MUSIK.</p>
+    </section>
+    <div class="school-access">
+      <p id="school-feedback" role="status" hidden></p>
+      <form id="school-login" class="school-login" hidden>
+        <label for="school-email">Email</label>
+        <input id="school-email" name="email" type="email" required autocomplete="username">
+        <label for="school-password">Contraseña</label>
+        <input id="school-password" name="password" type="password" required autocomplete="current-password">
+        <button class="btn primary" type="submit">Iniciar sesión →</button>
+      </form>
+    </div>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="auth-config.js?v=2"></script>
+  <script src="auth.js?v=school-1"></script>
+  <script src="school-access.js?v=2"></script>
+  <script src="escuela.js"></script>
+  <script src="theme.js?v=9"></script>
+</body>
+</html>

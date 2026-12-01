@@ -103,13 +103,85 @@ function renderPlans(){planList.innerHTML=plans.map(p=>`<article class="admin-co
 const planDialog=document.querySelector('#plan-dialog');document.querySelector('#new-plan').onclick=()=>planDialog.showModal();document.querySelector('.plan-close').onclick=()=>planDialog.close();document.querySelector('#plan-form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);plans.push({id:Date.now(),name:f.get('name'),price:Number(f.get('price')),tagline:f.get('tagline'),benefits:(f.get('benefits')||'').split('\n').map(s=>s.trim()).filter(Boolean),enabled:true});savePlans();planDialog.close();e.target.reset();showToast('Plan publicado ✓')};
 renderPlans();
 const contentDialog=document.querySelector('#content-dialog'),contentForm=document.querySelector('#content-form'),contentFilePreview=document.querySelector('#content-file-preview');
-const fallbackCourses=[['dj-profesional-1','DJ Profesional 1'],['dj-profesional-2','DJ Profesional 2'],['produccion-musical-1','Producción Musical 1'],['produccion-musical-2','Producción Musical 2'],['carrera-dj-profesional','Carrera DJ Profesional'],['carrera-dj-productor','Carrera DJ Productor'],['musico-electronico','Músico Electrónico'],['cdjs-pioneer','CDJs Pioneer']];const contentCourseField=document.createElement('label');contentCourseField.className='content-course-field';contentCourseField.innerHTML='Curso destinatario <small>Solo lo verán alumnos inscriptos en este curso</small><select name="course_id" required></select>';contentForm.querySelector('.form-row')?.after(contentCourseField);async function loadContentCourses(){let courses=fallbackCourses.map(([id,title])=>({id,title}));const client=window.MusikAuth?.client;if(client){const{data,error}=await client.from('courses').select('id,title').eq('active',true).order('title');if(!error&&data?.length)courses=data}contentCourseField.querySelector('select').innerHTML='<option value="">Elegí un curso</option>'+courses.map(course=>`<option value="${course.id}">${course.title}</option>`).join('')}function syncContentScope(){const isCourse=contentForm.elements.access_scope.value==='course';contentCourseField.hidden=!isCourse;contentCourseField.querySelector('select').required=isCourse}contentForm.elements.access_scope.addEventListener('change',syncContentScope);
+const fallbackCourses=[['dj-profesional-1','DJ Profesional 1'],['dj-profesional-2','DJ Profesional 2'],['produccion-musical-1','Producción Musical 1'],['produccion-musical-2','Producción Musical 2'],['carrera-dj-profesional','Carrera DJ Profesional'],['carrera-dj-productor','Carrera DJ Productor'],['musico-electronico','Músico Electrónico'],['cdjs-pioneer','CDJs Pioneer']];const contentCourseField=document.createElement('label');contentCourseField.className='content-course-field';contentCourseField.innerHTML='Curso destinatario <small>Solo lo verán alumnos inscriptos en este curso</small><select name="course_id" required></select>';contentForm.querySelector('.form-row')?.after(contentCourseField);async function loadContentCourses(){let courses=fallbackCourses.map(([id,title])=>({id,title}));const client=window.MusikAuth?.client;if(client){const{data,error}=await client.from('courses').select('id,title').eq('active',true).order('title');if(!error&&data?.length)courses=data}contentCourseField.querySelector('select').innerHTML='<option value="">Elegí un curso</option>'+courses.map(course=>`<option value="${course.id}">${course.title}</option>`).join('')}const lessonField = document.createElement('label');
+lessonField.className = 'content-course-field';
+lessonField.innerHTML = 'Número de clase <small>Opcional. Si indicás una clase, el material aparece cuando el grupo la tiene liberada.</small><input type="number" name="lesson_number" min="1" max="300" step="1">';
+contentCourseField.after(lessonField);
+function syncContentScope(){const isCourse=contentForm.elements.access_scope.value==='course';contentCourseField.hidden=!isCourse;lessonField.hidden=!isCourse;contentCourseField.querySelector('select').required=isCourse}contentForm.elements.access_scope.addEventListener('change',syncContentScope);
 let preparedContentFile=null;
 function normalizeContentImage(file){return new Promise((resolve,reject)=>{if(!['image/jpeg','image/png','image/webp'].includes(file.type))return reject(new Error('Usá una imagen JPG, PNG o WEBP.'));if(file.size>8*1024*1024)return reject(new Error('La imagen supera los 8 MB.'));const image=new Image(),url=URL.createObjectURL(file);image.onload=()=>{const canvas=document.createElement('canvas'),context=canvas.getContext('2d'),targetWidth=1200,targetHeight=675,sourceRatio=image.width/image.height,targetRatio=targetWidth/targetHeight;canvas.width=targetWidth;canvas.height=targetHeight;let sx=0,sy=0,sw=image.width,sh=image.height;if(sourceRatio>targetRatio){sw=image.height*targetRatio;sx=(image.width-sw)/2}else{sh=image.width/targetRatio;sy=(image.height-sh)/2}context.drawImage(image,sx,sy,sw,sh,0,0,targetWidth,targetHeight);URL.revokeObjectURL(url);canvas.toBlob(blob=>{if(!blob)return reject(new Error('No pudimos procesar la imagen.'));resolve({file:new File([blob],`${file.name.replace(/\.[^.]+$/,'')}.webp`,{type:'image/webp'}),preview:canvas.toDataURL('image/webp',.58),kind:'image'})},'image/webp',.84)};image.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('No pudimos leer esa imagen.'))};image.src=url})}
 function resetContentFilePreview(){preparedContentFile=null;contentFilePreview.classList.remove('has-image','is-pdf');contentFilePreview.style.backgroundImage='';contentFilePreview.querySelector('span').textContent='ARCHIVO';contentFilePreview.querySelector('strong').textContent='Elegí un PDF o una imagen';contentFilePreview.querySelector('small').textContent='La vista se adaptará al formato de las tarjetas.'}
 document.querySelector('#new-content').onclick=async()=>{contentForm.reset();resetContentFilePreview();await loadContentCourses();syncContentScope();contentDialog.showModal()};document.querySelector('.content-close').onclick=()=>contentDialog.close();
 contentForm.elements.content_file.onchange=async event=>{const file=event.target.files[0];resetContentFilePreview();if(!file)return;try{event.target.disabled=true;if(file.type==='application/pdf'){if(file.size>20*1024*1024)throw new Error('El PDF supera los 20 MB.');preparedContentFile={file,preview:'',kind:'pdf'};contentFilePreview.classList.add('is-pdf');contentFilePreview.querySelector('span').textContent='PDF';contentFilePreview.querySelector('strong').textContent=file.name;contentFilePreview.querySelector('small').textContent=`${(file.size/1024/1024).toFixed(1)} MB · listo para publicar`}else{preparedContentFile=await normalizeContentImage(file);contentFilePreview.classList.add('has-image');contentFilePreview.style.backgroundImage=`linear-gradient(0deg,rgba(5,5,8,.8),rgba(5,5,8,.08)),url('${preparedContentFile.preview}')`;contentFilePreview.querySelector('span').textContent='IMAGEN 16:9';contentFilePreview.querySelector('strong').textContent=file.name;contentFilePreview.querySelector('small').textContent='Ajustada a 1200 × 675 px'}showToast('Archivo preparado ✓')}catch(error){event.target.value='';resetContentFilePreview();showToast(error.message)}finally{event.target.disabled=false}};
-contentForm.onsubmit=async event=>{event.preventDefault();const form=new FormData(event.target),type=String(form.get('type')),scope=String(form.get('access_scope')||'course'),courseId=scope==='course'?String(form.get('course_id')||''):null,courseSelect=contentCourseField.querySelector('select'),courseTitle=scope==='course'?courseSelect.options[courseSelect.selectedIndex]?.textContent:'Club MUSIK',labels={clase:'CLASE',video:'MASTERCLASS',material:'DESCARGABLE'},externalUrl=String(form.get('url')||'').trim(),client=window.MusikAuth?.client,submit=contentForm.querySelector('button[type="submit"]');if(scope==='course'&&!courseId){showToast('Elegí el curso que recibirá este material.');return}if(!preparedContentFile&&!externalUrl){showToast('Subí un PDF, una imagen o agregá un enlace.');return}submit.disabled=true;submit.textContent='Publicando…';try{let filePath='',fileName='',fileKind='',preview='';if(preparedContentFile){if(!client)throw new Error('Falta conectar Supabase para guardar el archivo.');const asset=preparedContentFile,clean=asset.file.name.replace(/[^a-zA-Z0-9._-]/g,'-');filePath=`content/${crypto.randomUUID()}-${clean}`;const{error}=await client.storage.from('member-downloads').upload(filePath,asset.file,{contentType:asset.file.type,upsert:false});if(error)throw error;fileName=asset.file.name;fileKind=asset.kind;preview=asset.preview}const entry={id:crypto.randomUUID(),type,access_scope:scope,course_id:courseId,course_title:courseTitle,label:labels[type],title:String(form.get('title')),text:String(form.get('text')),duration:String(form.get('duration')),url:externalUrl||'#',file_path:filePath,file_name:fileName,file_kind:fileKind,preview,color:String(form.get('color')),enabled:true};let remoteSaved=false;if(client){const payload={id:entry.id,title:entry.title,description:entry.text,content_type:type==='clase'?'class':type,duration_label:entry.duration,content_url:externalUrl||null,accent_color:entry.color,published:true,access_scope:scope,course_id:courseId||null,file_path:filePath||null,file_name:fileName||null,file_kind:fileKind||null};const{error}=await client.from('club_content').insert(payload);remoteSaved=!error}content.unshift(entry);saveContent();contentDialog.close();event.target.reset();resetContentFilePreview();showToast(remoteSaved?'Contenido publicado para el curso seleccionado ✓':'Contenido guardado en la demo · falta aplicar la migración de cursos')}catch(error){showToast(error.message||'No pudimos publicar el contenido.')}finally{submit.disabled=false;submit.textContent='Publicar contenido →'}};renderContent();
+contentForm.onsubmit = async event => {
+  event.preventDefault();
+  const form = new FormData(contentForm);
+  const type = String(form.get('type'));
+  const scope = String(form.get('access_scope') || 'course');
+  const isCourse = scope === 'course';
+  const courseId = isCourse ? String(form.get('course_id') || '') : null;
+  const lesson = isCourse && form.get('lesson_number') ? Number(form.get('lesson_number')) : null;
+  const courseTitle = isCourse ? contentForm.elements.course_id.selectedOptions[0]?.textContent : 'Club MUSIK';
+  const externalUrl = String(form.get('url') || '').trim();
+  const client = window.MusikAuth?.client;
+  const submit = contentForm.querySelector('[type="submit"]');
+  if (isCourse && !courseId) return showToast('Elegí el curso que recibirá este material.');
+  if (!preparedContentFile && !externalUrl) return showToast('Subí un PDF, una imagen o agregá un enlace.');
+  if (lesson && !client) return showToast('Conectá Supabase para publicar material por clase.');
+
+  submit.disabled = true;
+  submit.textContent = 'Publicando…';
+  let uploadedPath = '';
+  let remoteSaved = false;
+  try {
+    const asset = preparedContentFile;
+    if (asset) {
+      if (!client) throw new Error('Falta conectar Supabase para guardar el archivo.');
+      const cleanName = asset.file.name.replace(/[^a-zA-Z0-9._-]/g, '-');
+      const path = `content/${crypto.randomUUID()}-${cleanName}`;
+      const { error } = await client.storage.from('member-downloads').upload(path, asset.file, { contentType: asset.file.type });
+      if (error) throw error;
+      uploadedPath = path;
+    }
+
+    const labels = { clase: 'CLASE', video: 'MASTERCLASS', material: 'DESCARGABLE' };
+    const entry = {
+      id: crypto.randomUUID(), type, access_scope: scope, course_id: courseId,
+      course_title: courseTitle, lesson_number: lesson, label: labels[type],
+      title: String(form.get('title')), text: String(form.get('text')), duration: String(form.get('duration')),
+      url: externalUrl || '#', file_path: uploadedPath, file_name: asset?.file.name || '',
+      file_kind: asset?.kind || '', preview: asset?.preview || '', color: String(form.get('color')), enabled: true,
+    };
+    if (client) {
+      const payload = {
+        id: entry.id, title: entry.title, description: entry.text, content_type: type === 'clase' ? 'class' : type,
+        duration_label: entry.duration, content_url: externalUrl || null, accent_color: entry.color, published: true,
+        access_scope: scope, course_id: courseId, file_path: uploadedPath || null,
+        file_name: entry.file_name || null, file_kind: entry.file_kind || null,
+      };
+      if (lesson) payload.lesson_number = lesson;
+      const { error } = await client.from('club_content').insert(payload);
+      if (error) throw error;
+      remoteSaved = true;
+    }
+    content.unshift(entry);
+    saveContent();
+    contentDialog.close();
+    contentForm.reset();
+    resetContentFilePreview();
+    showToast(lesson ? `Material de clase ${lesson} guardado. Se verá en los grupos que la tengan liberada.`
+      : remoteSaved ? 'Contenido publicado ✓' : 'Contenido guardado en la demo.');
+  } catch (error) {
+    if (uploadedPath && !remoteSaved) {
+      try { await client.storage.from('member-downloads').remove([uploadedPath]); } catch {}
+    }
+    showToast(error.message || 'No pudimos publicar el contenido.');
+  } finally {
+    submit.disabled = false;
+    submit.textContent = 'Publicar contenido →';
+  }
+};
+renderContent();
 
 /* Agrupación de alumnos y contenidos por curso. */
 const courseTab=document.createElement('button');courseTab.dataset.adminTab='course-groups';courseTab.textContent='▦ Cursos y alumnos';document.querySelector('[data-admin-tab="content"]')?.after(courseTab);const courseGroupView=document.createElement('section');courseGroupView.className='admin-view';courseGroupView.dataset.adminView='course-groups';courseGroupView.innerHTML=`<div class="admin-stats"><article><span>Cursos activos</span><b id="group-course-count">—</b></article><article><span>Alumnos inscriptos</span><b id="group-student-count">—</b></article><article><span>Asignación</span><b>Por curso</b></article></div><section class="admin-card"><div class="admin-card-head"><div><h2>Cursos y alumnos</h2><p>Los pagos generan la inscripción. El material asignado a un curso solo aparece para sus alumnos.</p></div><button class="btn primary" id="group-new-content">＋ Publicar material</button></div><div id="course-group-list"></div></section>`;document.querySelector('.admin-page main')?.appendChild(courseGroupView);async function loadCourseGroups(){const list=document.querySelector('#course-group-list'),client=window.MusikAuth?.client;if(!client){const groups=new Map();members.forEach(member=>{const key=member.course||'Sin curso asignado';if(!groups.has(key))groups.set(key,[]);groups.get(key).push(member)});list.innerHTML=[...groups].map(([title,students])=>`<article class="course-group"><div><small>CURSO</small><h3>${title}</h3><p>${students.length} alumno${students.length===1?'':'s'}</p></div><ul>${students.map(student=>`<li><strong>${student.name}</strong><span>${student.email}</span></li>`).join('')}</ul></article>`).join('');document.querySelector('#group-course-count').textContent=groups.size;document.querySelector('#group-student-count').textContent=members.length;return}const[coursesResult,enrollmentsResult,profilesResult]=await Promise.all([client.from('courses').select('id,title,active').order('title'),client.from('enrollments').select('id,user_id,course_id,status').in('status',['active','completed']),client.from('profiles').select('id,full_name,email,artist_name')]);if(coursesResult.error||enrollmentsResult.error||profilesResult.error){list.innerHTML='<p class="empty-admin">No pudimos cargar los grupos. Revisá las migraciones de Supabase.</p>';return}const enrollments=enrollmentsResult.data||[],profiles=new Map((profilesResult.data||[]).map(profile=>[profile.id,profile])),courses=coursesResult.data||[];list.innerHTML=courses.map(course=>{const students=enrollments.filter(row=>row.course_id===course.id).map(row=>({...row,profile:profiles.get(row.user_id)}));return `<article class="course-group"><div><small>${course.active?'CURSO ACTIVO':'CURSO PAUSADO'}</small><h3>${course.title}</h3><p>${students.length} alumno${students.length===1?'':'s'}</p></div><ul>${students.length?students.map(student=>`<li><strong>${student.profile?.full_name||student.profile?.email||'Alumno'}</strong><span>${student.profile?.artist_name||student.profile?.email||''} · ${student.status}</span></li>`).join(''):'<li><span>Todavía no hay alumnos inscriptos.</span></li>'}</ul></article>`}).join('')||'<p class="empty-admin">Todavía no hay cursos creados.</p>';document.querySelector('#group-course-count').textContent=courses.filter(course=>course.active).length;document.querySelector('#group-student-count').textContent=new Set(enrollments.map(row=>row.user_id)).size}courseTab.addEventListener('click',()=>{document.querySelectorAll('[data-admin-tab]').forEach(x=>x.classList.remove('active'));document.querySelectorAll('[data-admin-view]').forEach(x=>x.classList.remove('active'));courseTab.classList.add('active');courseGroupView.classList.add('active');document.querySelector('#admin-title').textContent='Cursos, alumnos y materiales';loadCourseGroups()});courseGroupView.querySelector('#group-new-content').onclick=()=>document.querySelector('#new-content').click();

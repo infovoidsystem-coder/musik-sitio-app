@@ -2,6 +2,8 @@ const isInstalledMusikApp =
   window.matchMedia("(display-mode: standalone)").matches ||
   window.navigator.standalone === true ||
   new URLSearchParams(window.location.search).get("app") === "1";
+const schoolPanel = new URLSearchParams(location.search).get("escuela") === "1";
+let selectedLesson = null;
 
 if (isInstalledMusikApp) {
   document.body.classList.add("app-shell");
@@ -143,8 +145,58 @@ async function paintMemberIdentity() {
 }
 paintMemberIdentity();
 
+async function validateSchoolPanel(auth) {
+  function returnToSchool(message) {
+    document.body.classList.add("access-checking");
+    sessionStorage.setItem("musik-school-message", message);
+    location.replace("escuela.html");
+  }
+
+  await auth?.ready;
+  if (!auth?.client || !auth.user) {
+    returnToSchool("Iniciá sesión con tu cuenta de alumno para abrir el portal.");
+    return false;
+  }
+
+  try {
+    const { allowed, courses } = await window.MusikSchool.getAccess(auth.client, auth.user, { roadmap: true });
+    if (!allowed) {
+      returnToSchool("Esta cuenta necesita un curso habilitado para entrar al portal de alumnos.");
+      return false;
+    }
+
+    memberEntitlement = { hasCourse: true, hasClub: false, courses };
+    document.body.classList.add("school-panel");
+    document.querySelector(".member-header .kicker").textContent = "ESCUELA MUSIK / PORTAL DE ALUMNOS";
+    document.querySelector(".member-header p").textContent = "Consultá tus cursos y materiales de estudio.";
+    document.querySelector("#contenidos h2").textContent = "Material de mis cursos";
+    document.querySelector("#access-plan").textContent = "ALUMNO MUSIK";
+    const courseNames = courses.map(course => course.courses?.title).filter(Boolean);
+    document.querySelector("#access-expiry").textContent = courseNames.join(" · ") || "Curso habilitado";
+    document.querySelector("#plan-title").textContent = "Tu biblioteca de la Escuela";
+    document.querySelector("#plan-description").textContent = "Acá encontrás el contenido que MUSIK publicó para tus cursos.";
+    const action = document.querySelector("#plan-action");
+    action.href = "#contenidos";
+    action.textContent = "Ver materiales →";
+    const back = document.querySelector(".back-site");
+    back.href = "escuela.html";
+    back.textContent = "← Volver a Escuela";
+    window.MusikRoadmap?.render(courses, selectedLesson, lesson => {
+      selectedLesson = lesson;
+      render();
+    });
+    document.body.classList.remove("access-checking");
+    render();
+    return true;
+  } catch {
+    returnToSchool("No pudimos verificar tu acceso a la Escuela. Volvé a intentar.");
+    return false;
+  }
+}
+
 async function validatePaidAccess() {
   const auth = window.MusikAuth;
+  if (schoolPanel) return validateSchoolPanel(auth);
   if (!auth?.configured || !auth.client) {
     memberEntitlement = { hasCourse: true, hasClub: true, demo: true };
     document.body.classList.remove("access-checking");
@@ -209,27 +261,34 @@ async function loadAssignedContent() {
   const client = window.MusikAuth?.client,
     user = window.MusikAuth?.user;
   if (!client || !user) return;
-  let result = await client
+  let query = client
     .from("club_content")
     .select(
-      "id,title,description,content_type,duration_label,content_url,cover_url,accent_color,published,access_scope,course_id,file_path,file_name,file_kind",
+      "id,title,description,content_type,duration_label,content_url,cover_url,accent_color,published,access_scope,course_id,file_path,file_name,file_kind" +
+        (schoolPanel ? ",lesson_number" : ""),
     )
     .eq("published", true)
     .order("created_at", { ascending: false });
-  if (result.error)
-    result = await client
+  if (schoolPanel) query = query.in("course_id", memberEntitlement.courses.map(course => course.course_id));
+  let result = await query;
+  if (result.error) {
+    query = client
       .from("club_content")
       .select(
         "id,title,description,content_type,duration_label,content_url,cover_url,accent_color,published,access_scope,course_id",
       )
       .eq("published", true)
       .order("created_at", { ascending: false });
+    if (schoolPanel) query = query.in("course_id", memberEntitlement.courses.map(course => course.course_id));
+    result = await query;
+  }
   if (!result.error) {
     assignedCourseContent = (result.data || []).map((item) => ({
       id: item.id,
       type: item.content_type === "class" ? "clase" : item.content_type,
       access_scope: item.access_scope || "club",
       course_id: item.course_id,
+      lesson_number: item.lesson_number,
       label:
         item.content_type === "class"
           ? "CLASE"
@@ -248,22 +307,31 @@ async function loadAssignedContent() {
       enabled: item.published !== false,
     }));
     render();
+  } else if (schoolPanel) {
+    grid.textContent = "No pudimos cargar tus materiales. Volvé a intentar.";
   }
 }
 const renderAssignedContent = render;
 render = function () {
-  if (!assignedCourseContent) return renderAssignedContent();
+  if (!assignedCourseContent) {
+    if (schoolPanel) {
+      grid.textContent = "Cargando el material de tus cursos…";
+      return;
+    }
+    return renderAssignedContent();
+  }
   const courseIds = new Set(
       (memberEntitlement.courses || []).map((item) =>
         String(item.courses?.id || item.course_id || ""),
       ),
     ),
     visible = assignedCourseContent.filter((item) => {
+      if (selectedLesson && (item.course_id !== selectedLesson.courseId || item.lesson_number !== selectedLesson.number)) return false;
       const allowed =
         item.access_scope === "club"
           ? memberEntitlement.hasClub
           : memberEntitlement.hasCourse &&
-            (!item.course_id || courseIds.has(String(item.course_id)));
+            (courseIds.has(String(item.course_id)) || (!schoolPanel && !item.course_id));
       return (
         item.enabled && allowed && (filter === "all" || item.type === filter)
       );
@@ -272,10 +340,11 @@ render = function () {
     visible
       .map(
         (c) =>
-          `<article class="student-card"><div class="student-card-art ${c.file_kind === "pdf" ? "is-pdf" : ""}" style="--accent:${c.color};${c.preview ? `background-image:linear-gradient(0deg,rgba(8,8,12,.58),rgba(8,8,12,.05)),url('${c.preview}')` : ""}"><span>${c.file_kind === "pdf" ? "PDF · " : ""}${c.label}</span></div><div class="student-card-body"><span class="content-access ${c.access_scope === "club" ? "club" : ""}">${c.access_scope === "club" ? "MUSIK CLUB · VIGENTE" : "MI CURSO · PERMANENTE"}</span><small>${c.duration}</small><h3>${c.title}</h3><p>${c.text}</p><button data-open-content="${c.id}">${c.file_kind === "pdf" ? "Abrir / descargar PDF" : "Abrir contenido"} →</button></div></article>`,
+          `<article class="student-card"><div class="student-card-art ${c.file_kind === "pdf" ? "is-pdf" : ""}" style="--accent:${c.color};${c.preview ? `background-image:linear-gradient(0deg,rgba(8,8,12,.58),rgba(8,8,12,.05)),url('${c.preview}')` : ""}"><span>${c.file_kind === "pdf" ? "PDF · " : ""}${c.label}</span></div><div class="student-card-body"><span class="content-access ${c.access_scope === "club" ? "club" : ""}">${c.access_scope === "club" ? "MUSIK CLUB · VIGENTE" : c.lesson_number ? `Clase ${Number(c.lesson_number)}` : "MI CURSO · PERMANENTE"}</span><small>${c.duration}</small><h3>${c.title}</h3><p>${c.text}</p><button data-open-content="${c.id}">${c.file_kind === "pdf" ? "Abrir / descargar PDF" : "Abrir contenido"} →</button></div></article>`,
       )
       .join("") ||
-    "<p>No hay contenido publicado para tus cursos en esta categoría.</p>";
+    (selectedLesson ? "<p>Todavía no hay material publicado para esta clase en la categoría elegida.</p>"
+      : "<p>No hay contenido publicado para tus cursos en esta categoría.</p>");
   grid
     .querySelectorAll("[data-open-content]")
     .forEach(
@@ -288,12 +357,22 @@ render = function () {
           )),
     );
 };
-validatePaidAccess().then(loadAssignedContent);
+const refreshSchoolPanel = () => validatePaidAccess().then(allowed => {
+  if (allowed) return loadAssignedContent();
+});
+if (schoolPanel) refreshSchoolPanel();
+else validatePaidAccess().then(loadAssignedContent);
 setInterval(() => {
-  if (document.visibilityState === "visible") validatePaidAccess();
+  if (document.visibilityState === "visible") {
+    if (schoolPanel) refreshSchoolPanel();
+    else validatePaidAccess();
+  }
 }, 60000);
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") validatePaidAccess();
+  if (document.visibilityState === "visible") {
+    if (schoolPanel) refreshSchoolPanel();
+    else validatePaidAccess();
+  }
 });
 
 /* Envío de tracks del alumno y circuito de aprobación. */

@@ -541,9 +541,11 @@ aboutSection.innerHTML = `
       <article class="artist-profile" id="artist-hernan" aria-labelledby="artist-hernan-name">
         <div class="founder-photo"><img src="assets/hernan-paredes-dj.png" alt="Hernán Paredes tocando en una cabina de DJ" loading="lazy"></div>
         <div class="founder-copy">
+          <small>DIRECTOR · OWNER</small>
           <h3 id="artist-hernan-name">Hernán Paredes</h3>
           <p class="artist-genres">Techno · Tech House</p>
-          <p>DJ, productor y fundador de MUSIK.</p>
+          <p>DJ, productor, coach y director de MUSIK, con más de 30 años de trayectoria profesional. Su experiencia une técnica de mezcla, lectura de pista, selección musical y formación personalizada.</p>
+          <p>Como fundador, guía a cada alumno a desarrollar criterio, seguridad en cabina e identidad artística.</p>
           <a href="https://soundcloud.com/hernan-paredes" target="_blank" rel="noopener">Escuchar su música ↗</a>
         </div>
       </article>

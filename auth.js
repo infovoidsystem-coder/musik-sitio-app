@@ -28,9 +28,10 @@
     authReady = true;
     resolveReady(api.user);
   };
-  const adminRequested =
-    new URLSearchParams(location.search).get("admin") === "1" ||
-    sessionStorage.getItem("musik-admin-login") === "1";
+  const entry = new URLSearchParams(location.search);
+  const adminRequested = !document.body.hasAttribute("data-school-entry") &&
+    entry.get("escuela") !== "1" &&
+    (entry.get("admin") === "1" || sessionStorage.getItem("musik-admin-login") === "1");
   function paint(user) {
     api.user = user || null;
     document.body.classList.toggle("authenticated", !!user);

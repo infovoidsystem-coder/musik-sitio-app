@@ -69,10 +69,10 @@
         const { error: loginError } = await client.auth.signInWithPassword({ email: user.email, password });
         if (loginError) throw loginError;
         sessionStorage.removeItem("musik-admin-login");
-        location.replace("member.html");
+        location.replace("member.html?escuela=1");
       } catch {
         inform(saved
-          ? "Tu contraseña quedó guardada. Iniciá sesión con ella desde Musik Club."
+          ? "Tu contraseña quedó guardada. Iniciá sesión con ella desde Escuela."
           : "Se interrumpió la conexión. Intentá guardar la contraseña de nuevo.", !saved);
       } finally {
         button.disabled = false;

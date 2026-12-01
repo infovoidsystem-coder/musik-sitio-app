@@ -1,0 +1,45 @@
+.roadmap-admin form {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 16px 0;
+}
+.roadmap-admin form label { display: grid; gap: 5px; min-width: min(180px, 100%); }
+.roadmap-admin form :is(input, select) {
+  width: 100%;
+  padding: 9px;
+  border: 1px solid #999;
+  border-radius: 8px;
+  font: inherit;
+}
+.roadmap-admin form .btn, .roadmap-actions .btn { padding: 10px 14px; }
+.roadmap-group { border-top: 1px solid #8885; padding: 14px 0; }
+.roadmap-group h3, .roadmap-group p { margin: 6px 0; }
+.roadmap-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+.school-roadmap { margin: 0 5vw 32px; }
+.school-roadmap article { border-top: 1px solid #8c839c77; padding: 14px 0; }
+.school-roadmap h2, .school-roadmap h3, .school-roadmap p { margin: 0 0 12px; }
+.school-roadmap ol {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(135px, 100%),1fr));
+  gap: 8px;
+  padding: 0;
+}
+.school-roadmap ol :is(button,span), .school-roadmap .roadmap-clear {
+  width: 100%;
+  display: block;
+  padding: 8px 10px;
+  text-align: left;
+  border: 1px solid #8c839c;
+  border-radius: 8px;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+}
+.school-roadmap button { cursor: pointer; }
+.school-roadmap button[aria-pressed="true"] { border-color: #168890; background: #00dce426; }
+.school-roadmap ol span { opacity: .72; }
+.school-roadmap .roadmap-clear { width: auto; }

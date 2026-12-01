@@ -10,6 +10,14 @@
 
 .public-header .brand-language .brand span { max-width: 14ch; }
 
+.public-site .mobile-nav {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.public-site .mobile-nav a { flex: 1 0 40px; }
+.public-site .mobile-nav a i { font-style: normal; }
+
 .site-language {
   flex: none;
   display: inline-flex;
@@ -192,6 +200,18 @@ html[lang="en"] .club-page .club-hero h1 { font-size: min(calc(4.65rem * var(--p
   .public-header .program-nav { gap: clamp(10px, 1.15vw, 16px); }
   .public-header .brand img { width: 67px; }
   .public-header .brand span { letter-spacing: .05em; }
+}
+
+@media (min-width: 1221px) and (max-width: 1360px) {
+  .topbar.public-header,
+  .program-top.public-header {
+    height: 116px !important;
+    grid-template-columns: 1fr auto auto !important;
+    grid-template-rows: 69px 42px !important;
+  }
+  .public-header .site-tools { grid-column: 2 !important; grid-row: 1; }
+  .public-header .cdj-load { grid-column: 3 !important; grid-row: 1; }
+  .public-header :is(.desktop-nav, .program-nav) { grid-column: 1 / -1 !important; grid-row: 2; }
 }
 
 @media (max-width: 620px) {

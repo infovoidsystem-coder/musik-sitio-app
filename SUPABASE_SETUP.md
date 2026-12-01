@@ -105,6 +105,10 @@ La URL autorizada redirige a `alumno.html` conservando el fragmento de la invita
 
 En **Miembros → Invitar alumno**, completá la ficha. En **Cursos y alumnos → Asignar alumno**, habilitá el curso. Las solicitudes del público se aprueban desde **Miembros → Solicitudes al Club**.
 
+### Grupos y recorrido por clases
+
+Aplicá `supabase/course_roadmap.sql` después de `club_admission.sql`. En **Cursos y alumnos → Grupos y clases**, creá un grupo por horario o edición, indicá la cantidad de clases y asigná los alumnos a ese grupo. El botón **Liberar clase** habilita la siguiente clase solo para ese grupo. En **Publicar material**, elegí el curso y el número de clase para programar su disponibilidad. El material histórico sin número conserva las reglas de acceso anteriores.
+
 ### Puntos, premios y progreso académico
 
 Ejecutá también `supabase/loyalty_points.sql`. Esta migración crea el saldo de puntos, movimientos, premios y asignaciones. Cada pago online realizado desde la página y confirmado por Mercado Pago suma automáticamente 250 puntos; las cargas manuales no suman puntos de compra. Cada curso completado suma 500 puntos. Desde el panel de administración se pueden crear premios, ajustar puntajes y asignar beneficios manualmente.

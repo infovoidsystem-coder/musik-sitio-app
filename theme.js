@@ -4,10 +4,10 @@
   const scriptUrl = document.currentScript.src;
   const layout = document.createElement("link");
   layout.rel = "stylesheet";
-  layout.href = asset("public-layout.css?v=2");
+  layout.href = asset("public-layout.css?v=3");
   document.head.append(layout);
   const language = document.createElement("script");
-  language.src = asset("public-language.js?v=2");
+  language.src = asset("public-language.js?v=3");
   document.head.append(language);
   if (!document.querySelector('link[data-musik-hardware]')) {
     const hardware = document.createElement('link');
@@ -84,6 +84,18 @@
     const clubButton = header?.querySelector(".cdj-load");
     if (header) header.insertBefore(tools, clubButton || null);
     else document.body.append(tools);
+    document.querySelectorAll(".public-header nav, .mobile-nav").forEach(nav => {
+      const links = [...nav.querySelectorAll("a[href]")];
+      if (links.some(link => new URL(link.href).pathname.endsWith("/escuela.html"))) return;
+      const school = document.createElement("a");
+      school.href = asset("escuela.html");
+      if (nav.matches(".mobile-nav")) school.innerHTML = '<i aria-hidden="true">▱</i><span>Escuela</span>';
+      else school.textContent = "Escuela";
+      const after = links.find(link => new URL(link.href).pathname.endsWith("/programas/index.html")) ||
+        links.find(link => link.textContent.trim() === "Cursos");
+      if (after) after.after(school);
+      else nav.append(school);
+    });
     if (header && !document.querySelector(".mobile-nav")) header.classList.add("needs-mobile-menu");
     applyTheme(initial);
     applyFontSize(localStorage.getItem(fontStorageKey) || "normal");
