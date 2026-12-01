@@ -1364,3 +1364,66 @@
     animation: none !important;
   }
 }
+
+.about-founder.artist-switch {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.artist-picker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 10px;
+  border-bottom: 1px solid #ffffff1f;
+}
+
+.artist-picker button {
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid #53515d;
+  border-radius: 9px;
+  background: #191821;
+  color: #e0ddeb;
+  font: 700 .9rem/1.2 "DM Sans", sans-serif;
+  cursor: pointer;
+}
+
+.artist-picker button[aria-pressed="true"] {
+  border-color: #67eff0;
+  background: #132e35;
+  color: #a5faf6;
+}
+
+.artist-picker button:focus-visible { outline: 2px solid #ae77ff; outline-offset: -4px; }
+
+.artist-profile {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
+  flex: 1;
+}
+
+.artist-profile[hidden] { display: none; }
+.artist-profile .founder-photo { min-height: 345px; }
+.artist-profile .founder-photo img { position: absolute; inset: 0; object-position: center 24%; }
+.artist-profile .founder-photo::after { background: linear-gradient(transparent 77%, #09080d66); }
+.artist-profile .founder-copy { min-width: 0; padding: clamp(18px, 2.8vw, 32px); }
+.artist-profile .founder-copy h3 { margin: 0 0 12px; }
+.artist-profile .artist-genres { margin: 0 0 16px; color: #72e9ee; font-weight: 800; }
+
+html[data-site-theme="light"] .artist-picker { border-color: #54466633; }
+html[data-site-theme="light"] .artist-picker button { background: #fffcff; color: #3a2b4b; border-color: #bcb0c8; }
+html[data-site-theme="light"] .artist-picker button[aria-pressed="true"] { background: #e9def6; color: #462662; border-color: #8055a5; }
+html[data-site-theme="light"] .artist-profile .artist-genres { color: #5d1d8b; }
+
+@media (min-width: 621px) and (prefers-reduced-motion: no-preference) {
+  .artist-profile:not([hidden]) .founder-photo img { animation: artist-appear .22s ease-out; }
+  @keyframes artist-appear { from { opacity: .46; } to { opacity: 1; } }
+}
+
+@media (max-width: 620px) {
+  .artist-profile { grid-template-columns: 1fr; }
+  .artist-profile .founder-photo { min-height: 0; aspect-ratio: 5 / 4; }
+  .artist-profile .founder-photo img { object-position: center 10%; }
+}

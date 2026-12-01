@@ -518,8 +518,62 @@ const clubHero = document.querySelector(".club-hero");
 const aboutSection = document.createElement("section");
 aboutSection.className = "club-about section";
 aboutSection.id = "nosotros";
-aboutSection.innerHTML = `<div class="about-heading"><div><span class="kicker">NOSOTROS / MUSIK</span><h2>Una escuela nacida<br><em>desde la cabina.</em></h2></div><p>MUSIK es una academia de DJs y productores donde la técnica, la práctica y la identidad artística se trabajan como una sola experiencia.</p></div><div class="about-story"><article class="about-history"><span class="about-number">01</span><small>NUESTRA HISTORIA</small><h3>Formación con cultura de club.</h3><p>La escuela surge de una vida dedicada a la música y de una idea concreta: acercar al aula la experiencia real de la cabina. En MUSIK cada recorrido combina fundamentos, tecnología, escucha y práctica para que cada alumno pueda construir un sonido propio.</p><p>Hoy la academia reúne formación para DJs y productores, encuentros, masterclasses y una comunidad que continúa aprendiendo dentro y fuera de clase.</p><div class="about-values"><span><b>PRÁCTICA</b>Aprender haciendo</span><span><b>IDENTIDAD</b>Encontrar tu sonido</span><span><b>COMUNIDAD</b>Crecer con otros</span></div></article><article class="about-founder"><div class="founder-photo"><img src="assets/hernan-paredes-dj.png" alt="Hernán Paredes, director y fundador de MUSIK, en una cabina de DJ"><span>DIRECTOR / FOUNDER</span></div><div class="founder-copy"><small>BIOGRAFÍA</small><h3>Hernán Paredes</h3><p>DJ, productor, coach y director de MUSIK, con más de 30 años de trayectoria profesional. Su experiencia une técnica de mezcla, lectura de pista, selección musical y formación personalizada.</p><p>Como fundador, lleva a cada clase el conocimiento de quien vive la música desde adentro: guía procesos, comparte recursos de cabina y acompaña a cada alumno a desarrollar criterio, seguridad e identidad artística.</p><a href="index.html#musik-radio">Escuchar su música ↗</a></div></article></div><div class="about-team"><div><span class="kicker">QUIENES HACEN MUSIK</span><h3>Docentes, productores y artistas en actividad.</h3><p>Un equipo que comparte experiencia real, acompaña cada proceso y conecta la formación con la escena.</p></div><div class="team-roles"><span>Dirección académica</span><span>Docentes especializados</span><span>Artistas invitados</span><span>Comunidad MUSIK</span></div></div>`;
+aboutSection.innerHTML = `
+  <div class="about-heading">
+    <div><span class="kicker">NOSOTROS / MUSIK</span><h2>Una escuela nacida<br><em>desde la cabina.</em></h2></div>
+    <p>MUSIK es una academia de DJs y productores donde la técnica, la práctica y la identidad artística se trabajan como una sola experiencia.</p>
+  </div>
+  <div class="about-story">
+    <article class="about-history">
+      <span class="about-number">01</span><small>NUESTRA HISTORIA</small>
+      <h3>Formación con cultura de club.</h3>
+      <p>La escuela surge de una vida dedicada a la música y de una idea concreta: acercar al aula la experiencia real de la cabina. En MUSIK cada recorrido combina fundamentos, tecnología, escucha y práctica para que cada alumno pueda construir un sonido propio.</p>
+      <p>Hoy la academia reúne formación para DJs y productores, encuentros, masterclasses y una comunidad que continúa aprendiendo dentro y fuera de clase.</p>
+      <div class="about-values">
+        <span><b>PRÁCTICA</b>Aprender haciendo</span><span><b>IDENTIDAD</b>Encontrar tu sonido</span><span><b>COMUNIDAD</b>Crecer con otros</span>
+      </div>
+    </article>
+    <div class="about-founder artist-switch">
+      <div class="artist-picker" role="group" aria-label="Elegí un perfil artístico">
+        <button type="button" aria-pressed="true" aria-controls="artist-hernan">Hernán Paredes</button>
+        <button type="button" aria-pressed="false" aria-controls="artist-groovero">Groovero</button>
+      </div>
+      <article class="artist-profile" id="artist-hernan" aria-labelledby="artist-hernan-name">
+        <div class="founder-photo"><img src="assets/hernan-paredes-dj.png" alt="Hernán Paredes tocando en una cabina de DJ" loading="lazy"></div>
+        <div class="founder-copy">
+          <h3 id="artist-hernan-name">Hernán Paredes</h3>
+          <p class="artist-genres">Techno · Tech House</p>
+          <p>DJ, productor y fundador de MUSIK.</p>
+          <a href="https://soundcloud.com/hernan-paredes" target="_blank" rel="noopener">Escuchar su música ↗</a>
+        </div>
+      </article>
+      <article class="artist-profile" id="artist-groovero" aria-labelledby="artist-groovero-name" hidden>
+        <div class="founder-photo"><img src="assets/groovero-dj.png" alt="Groovero tocando en una cabina de DJ" loading="lazy"></div>
+        <div class="founder-copy">
+          <h3 id="artist-groovero-name">Groovero</h3>
+          <p class="artist-genres">House · Progressive House</p>
+          <p>El alias de Hernán Paredes para explorar el groove del house.</p>
+          <a href="https://www.youtube.com/watch?v=ksL81qOf4Cs" target="_blank" rel="noopener">Escuchar su música ↗</a>
+        </div>
+      </article>
+    </div>
+  </div>
+  <div class="about-team">
+    <div><span class="kicker">QUIENES HACEN MUSIK</span><h3>Docentes, productores y artistas en actividad.</h3><p>Un equipo que comparte experiencia real, acompaña cada proceso y conecta la formación con la escena.</p></div>
+    <div class="team-roles"><span>Dirección académica</span><span>Docentes especializados</span><span>Artistas invitados</span><span>Comunidad MUSIK</span></div>
+  </div>`;
 clubHero?.after(aboutSection);
+
+const artistButtons = [...aboutSection.querySelectorAll(".artist-picker button")];
+for (const button of artistButtons) {
+  button.addEventListener("click", () => {
+    for (const option of artistButtons) {
+      const selected = option === button;
+      option.setAttribute("aria-pressed", String(selected));
+      document.getElementById(option.getAttribute("aria-controls")).hidden = !selected;
+    }
+  });
+}
 
 /* Foto oficial de la comunidad, restaurada desde el archivo original de MUSIK. */
 const aboutTeam = aboutSection.querySelector(".about-team");

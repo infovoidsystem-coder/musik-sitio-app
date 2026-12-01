@@ -304,3 +304,28 @@ html{scrollbar-color:#767980 #111318;scrollbar-width:thin}html::-webkit-scrollba
 @media(max-width:620px){.hero-visual .hernan-portrait{right:0!important}}
 .hero-visual>.persona-switch{left:18px!important;right:auto!important}
 @media(max-width:620px){.hero-visual>.persona-switch{left:12px!important;right:auto!important}}
+
+.hero .hero-brand {
+  display: grid;
+  place-items: center;
+  width: min(100%, 510px);
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0 auto;
+  border: 1px solid #373242;
+  border-radius: clamp(18px, 3vw, 36px);
+  background: #020204;
+  box-shadow: 0 20px 72px #05040a62, 0 0 54px #a931f01d;
+}
+
+.hero .hero-brand img {
+  display: block;
+  width: 88%;
+  height: 88%;
+  object-fit: contain;
+}
+
+html[data-site-theme="light"] .hero .hero-brand {
+  border-color: #a89bb9;
+  box-shadow: 0 20px 55px #4a286b29;
+}
