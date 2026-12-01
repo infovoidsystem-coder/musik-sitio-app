@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="robots" content="noindex,nofollow">
+    <meta name="referrer" content="no-referrer">
+    <meta name="theme-color" content="#0b0b11">
+    <title>Activá tu cuenta de alumno · MUSIK</title>
+    <link rel="icon" href="assets/musik-app-192.png">
+    <link rel="stylesheet" href="alumno.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script defer src="auth-config.js?v=2"></script>
+    <script defer src="alumno.js"></script>
+  </head>
+  <body>
+    <main class="activation">
+      <header class="activation-brand">
+        <img src="assets/musik-logo-hd.png" alt="MUSIK" width="62" height="62">
+        <p>Área de alumnos</p>
+      </header>
+      <h1>Activá tu cuenta</h1>
+      <p id="activation-status" role="status">Estamos verificando tu invitación…</p>
+      <form id="activation-form" hidden>
+        <p class="account">Cuenta de alumno <strong id="activation-email"></strong></p>
+        <label for="activation-password">Creá tu contraseña</label>
+        <input id="activation-password" name="password" type="password"
+          minlength="8" required autocomplete="new-password"
+          aria-describedby="password-help">
+        <small id="password-help">Usá al menos 8 caracteres.</small>
+        <button type="submit">Activar y entrar al panel <span aria-hidden="true">→</span></button>
+      </form>
+      <noscript>Activá JavaScript para abrir tu invitación.</noscript>
+      <a class="club-link" href="club.html?ingresar=1">Ya tengo una cuenta · Iniciar sesión</a>
+    </main>
+  </body>
+</html>

@@ -101,6 +101,8 @@ Con `functional_access.sql` ya aplicado, ejecutá `supabase/club_admission.sql`.
 
 Desplegá `invite-student` con la cuenta de Supabase del proyecto y agregá `https://infovoidsystem-coder.github.io/musik-sitio-app/club.html?invite=1` a las URLs de redirección de Authentication. Usá la URL equivalente si cambia el dominio. Probá que la invitación llegue y abra el formulario para elegir contraseña.
 
+La URL autorizada redirige a `alumno.html` conservando el fragmento de la invitación de Supabase. La pantalla verifica la cuenta invitada antes de mostrar el formulario. Las inscripciones y los permisos del Club se comprueban al abrir el panel.
+
 En **Miembros → Invitar alumno**, completá la ficha. En **Cursos y alumnos → Asignar alumno**, habilitá el curso. Las solicitudes del público se aprueban desde **Miembros → Solicitudes al Club**.
 
 ### Puntos, premios y progreso académico

@@ -186,7 +186,8 @@ if (!enrollmentInvite) {
   );
 }
 const restoredAccessMessage = sessionStorage.getItem("musik-access-message");
-const requestedFromLink = new URLSearchParams(location.search).get("solicitud") === "1";
+const entryParams = new URLSearchParams(location.search);
+const requestedFromLink = entryParams.get("solicitud") === "1" || entryParams.get("ingresar") === "1";
 if (restoredAccessMessage || requestedFromLink) {
   sessionStorage.removeItem("musik-access-message");
   if (restoredAccessMessage) setMemberAuthFeedback(restoredAccessMessage);
@@ -260,37 +261,6 @@ requestButton.onclick = async () => {
   }
 };
 
-if (enrollmentInvite) {
-  const inviteDialog = document.createElement("dialog");
-  inviteDialog.innerHTML = `<h2>Activá tu cuenta de alumno</h2>
-    <form><label>Elegí tu contraseña<input name="password" type="password" autocomplete="new-password"
-      minlength="8" required></label><button class="btn primary">Guardar contraseña</button>
-      <p role="status"></p></form>`;
-  document.body.append(inviteDialog);
-  const form = inviteDialog.querySelector("form");
-  const button = form.querySelector("button");
-  const feedback = form.querySelector('[role="status"]');
-  button.disabled = true;
-  Promise.resolve(clubAuth.ready).then(() => {
-    button.disabled = !clubAuth.user;
-    feedback.textContent = clubAuth.user
-      ? `Activando ${clubAuth.user.email}`
-      : "La invitación venció o no es válida. Pedile a MUSIK una nueva invitación.";
-    if (!inviteDialog.open) inviteDialog.showModal();
-  });
-  form.onsubmit = async (event) => {
-    event.preventDefault();
-    if (!clubAuth.user) return;
-    button.disabled = true;
-    try {
-      await clubAuth.updatePassword(form.elements.password.value);
-      location.replace("member.html");
-    } catch (error) {
-      feedback.textContent = friendlyAuthError(error);
-      button.disabled = false;
-    }
-  };
-}
 document.querySelector("#google-logout").onclick = () =>
   window.MusikAuth.signOut();
 function openBooking(id) {
