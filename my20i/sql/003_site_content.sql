@@ -1,0 +1,22 @@
+CREATE TABLE IF NOT EXISTS banners (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  section ENUM('home','news','club','downloads') NOT NULL,
+  eyebrow VARCHAR(100) NOT NULL DEFAULT '',
+  title VARCHAR(255) NOT NULL,
+  body TEXT,
+  meta VARCHAR(255),
+  details TEXT,
+  prices JSON,
+  cta VARCHAR(100),
+  target_url VARCHAR(2048),
+  accent_color CHAR(7) NOT NULL DEFAULT '#00eaf2',
+  image_path VARCHAR(500),
+  enabled BOOLEAN NOT NULL DEFAULT FALSE,
+  sort_order INT NOT NULL DEFAULT 0,
+  starts_at DATETIME(6),
+  ends_at DATETIME(6),
+  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  INDEX section_publication (section, enabled, sort_order, id),
+  CHECK (ends_at IS NULL OR starts_at IS NULL OR ends_at > starts_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
