@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>MUSIK · Portal de pruebas</title>
+  <link rel="stylesheet" href="portal.css">
+  <script src="portal.js" defer></script>
+</head>
+<body>
+  <header>
+    <a href="./">MUSIK</a>
+    <button id="logout" hidden>Cerrar sesión</button>
+  </header>
+  <main>
+    <h1 id="title">Ingresá a MUSIK</h1>
+    <p id="feedback" role="status" aria-live="polite"></p>
+    <form id="login" hidden>
+      <label>Email <input name="email" type="email" autocomplete="username" required></label>
+      <label>Contraseña <input name="password" type="password" autocomplete="current-password" required></label>
+      <button>Ingresar</button>
+    </form>
+    <form id="activate" hidden>
+      <label>Nueva contraseña
+        <input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
+      </label>
+      <button>Activar cuenta</button>
+    </form>
+    <section id="roadmap" aria-label="Cursos y clases" hidden></section>
+    <section id="club" aria-label="Musik Club" hidden></section>
+    <section id="points" aria-label="Puntos y premios" hidden></section>
+    <section id="management" aria-label="Administración" hidden>
+      <div class="grid">
+        <form id="create-group" aria-labelledby="create-title">
+          <h2 id="create-title">Crear grupo</h2>
+          <label>Curso <select name="course_id" required></select></label>
+          <label>Nombre <input name="name" maxlength="100" required></label>
+          <label>Clases <input name="class_count" type="number" min="1" max="300" required></label>
+          <button>Crear grupo</button>
+        </form>
+        <form id="assign-group" aria-labelledby="assign-title">
+          <h2 id="assign-title">Asignar alumno</h2>
+          <label>Grupo <select name="group_id" required></select></label>
+          <label>Alumno <select name="student_id" required></select></label>
+          <button>Asignar</button>
+        </form>
+        <form id="publish-material" aria-labelledby="publish-title">
+          <h2 id="publish-title">Publicar material</h2>
+          <label>Curso <select name="course_id" required></select></label>
+          <label>Título <input name="title" maxlength="255" required></label>
+          <label>Clase <input name="lesson_number" type="number" min="1" max="300" placeholder="Vacío para material general"></label>
+          <label>Descripción <textarea name="description" maxlength="8000"></textarea></label>
+          <label>Enlace <input name="url" type="url"></label>
+          <label>PDF o imagen <input name="file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp"></label>
+          <button>Publicar material</button>
+        </form>
+        <form id="save-banner" aria-labelledby="banner-title">
+          <h2 id="banner-title">Banners</h2>
+          <label>Banner <select name="id"></select></label>
+          <label>Sección
+            <select name="section">
+              <option value="home">Inicio</option>
+              <option value="news">Novedades</option>
+              <option value="club">Club</option>
+              <option value="downloads">Descargas</option>
+            </select>
+          </label>
+          <label>Título <input name="title" maxlength="255" required></label>
+          <label>Etiqueta <input name="eyebrow" maxlength="100"></label>
+          <label>Texto <textarea name="text" maxlength="8000"></textarea></label>
+          <label>Botón <input name="cta" maxlength="100"></label>
+          <label>Enlace <input name="url" maxlength="2048"></label>
+          <label>Color <input name="color" type="color" value="#00eaf2"></label>
+          <label>Imagen <input name="file" type="file" accept="image/jpeg,image/png,image/webp"></label>
+          <label class="check"><input name="enabled" value="1" type="checkbox"> Publicado</label>
+          <button>Guardar banner</button>
+        </form>
+      </div>
+      <h2>Clases por grupo</h2>
+      <div id="groups" class="grid"></div>
+      <h2>Club y reservas</h2>
+      <div class="grid">
+        <form id="create-event" aria-label="Crear actividad">
+          <h3>Crear actividad</h3>
+          <label>Título <input name="title" required></label>
+          <label>Fecha y hora de Buenos Aires <input name="starts_at" type="datetime-local" required></label>
+          <label>Ubicación <input name="location"></label>
+          <label>Cupo <input name="capacity" type="number" min="1" max="10000" required></label>
+          <button>Crear actividad</button>
+        </form>
+        <article><h3>Solicitudes</h3><div id="club-requests"></div></article>
+        <article><h3>Reservas</h3><ul id="club-reservations"></ul></article>
+      </div>
+      <h2>Puntos y premios por alumno</h2>
+      <div class="grid">
+        <form id="complete-course" aria-label="Finalizar curso">
+          <h3>Finalizar curso</h3>
+          <label>Alumno <select name="user_id" required></select></label>
+          <label>Curso <select name="course_id" required></select></label>
+          <button>Registrar finalización</button>
+        </form>
+        <form id="award-reward" aria-label="Asignar premio">
+          <h3>Asignar premio</h3>
+          <label>Alumno <select name="user_id" required></select></label>
+          <label>Premio <select name="reward_id" required></select></label>
+          <button>Asignar premio</button>
+        </form>
+        <article>
+          <h3>Detalle del alumno</h3>
+          <label>Alumno <select id="rewards-user"></select></label>
+          <div id="student-points"></div>
+        </article>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
