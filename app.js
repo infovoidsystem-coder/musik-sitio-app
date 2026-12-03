@@ -286,7 +286,6 @@ function setupHomeHero() {
   const template = slider.querySelector('#hero-campaign-template');
   const controls = slider.querySelector('.hero-slider-controls');
   const dots = controls.querySelector('[data-hero-dots]');
-  const pause = controls.querySelector('[data-hero-pause]');
   const introTitle = intro.querySelector('h1').innerHTML;
   const introText = intro.querySelector('.hero-copy > p').textContent;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -294,7 +293,6 @@ function setupHomeHero() {
   let current = 0;
   let next = 0;
   let timer;
-  let paused = reducedMotion.matches;
 
   function renderSlide(slide) {
     const isIntro = slide.sort_order === 1;
@@ -336,7 +334,7 @@ function setupHomeHero() {
 
   function restart() {
     clearTimeout(timer);
-    if (paused || slides.length < 2) return;
+    if (reducedMotion.matches || slides.length < 2) return;
     timer = setTimeout(() => {
       if (!document.hidden && !slider.querySelector(':focus-visible')) go(current + 1);
       restart();
@@ -380,14 +378,7 @@ function setupHomeHero() {
     event.preventDefault();
     navigate(next + (event.key === 'ArrowRight' ? 1 : -1));
   });
-  function syncPause() {
-    pause.textContent = paused ? '▶' : 'Ⅱ';
-    pause.setAttribute('aria-label', paused ? 'Reanudar carrusel' : 'Pausar carrusel');
-    restart();
-  }
-  pause.addEventListener('click', () => { paused = !paused; syncPause(); });
-  reducedMotion.addEventListener('change', event => { paused = event.matches; syncPause(); });
-  syncPause();
+  reducedMotion.addEventListener('change', restart);
   update(heroDefaults);
   return items => update(items.flatMap(item => {
     const fallback = heroDefaults.find(slide => slide.sort_order === Number(item.sort_order));

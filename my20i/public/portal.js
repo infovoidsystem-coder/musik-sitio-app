@@ -476,7 +476,7 @@ async function prepareBannerImage(data) {
   const picture = await createImageBitmap(file);
   const canvas = document.createElement("canvas");
   const section = data.get("section");
-  [canvas.width, canvas.height] = section === "hero" ? [1200, 1200] : section === "home" ? [1600, 500] : [1200, 675];
+  [canvas.width, canvas.height] = section === "hero" ? [1920, 720] : section === "home" ? [1600, 500] : [1200, 675];
   const scale = Math.max(canvas.width / picture.width, canvas.height / picture.height);
   canvas.getContext("2d").drawImage(picture, (canvas.width - picture.width * scale) / 2,
     (canvas.height - picture.height * scale) / 2, picture.width * scale, picture.height * scale);
