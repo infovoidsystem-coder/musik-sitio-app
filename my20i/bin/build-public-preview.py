@@ -72,7 +72,7 @@ def build(dest):
     for name in ("styles.css", "club.css", "theme.css", "theme.js", "public-header.css", "public-tools.css",
                  "public-layout.css", "public-language.js", "public-en.json", "public-hardware.css", "light-lilac.css",
                  "nav-state.css", "home-controls-depth.css", "home-persona.css", "home-persona-spacing.css",
-                 "site-extras.js", "app.js", "shop.html", "shop.css", "shop-filter.css", "shop.js"):
+                 "site-extras.js", "app.js", "home-slider.css", "shop.html", "shop.css", "shop-filter.css", "shop.js"):
         source = ROOT / name
         if name in ("theme.js", "shop.html"):
             (dest / name).write_text(public_links(source.read_text(encoding="utf-8")), encoding="utf-8")

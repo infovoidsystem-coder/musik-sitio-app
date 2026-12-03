@@ -269,7 +269,7 @@ try {
         }
         if ($action === 'banner-admin') {
             respond(200, ['banners' => $db->query('SELECT id, section, eyebrow, title, body AS text, meta,
-                cta, target_url AS url, accent_color AS color, enabled FROM banners ORDER BY section, sort_order, id DESC')->fetchAll()]);
+                cta, target_url AS url, accent_color AS color, enabled, sort_order FROM banners ORDER BY section, sort_order, id DESC')->fetchAll()]);
         }
         if (in_array($action, ['club-admin', 'club-decision', 'create-event', 'event-visibility'], true)) {
             respond(200, adminClub($db, $action, $body));

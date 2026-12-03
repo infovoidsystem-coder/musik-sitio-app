@@ -20,7 +20,7 @@ const sectionTitles = {
   courses: "Cursos y alumnos", members: "Miembros del Club", rewards: "Puntos y premios",
   billing: "Facturación", downloads: "Descargas", tracks: "Tracks del sello", memberships: "Membresías", messages: "Mensajes",
 };
-const bannerSections = { home: "Inicio", news: "Novedades", courses: "Cursos", club: "Club", downloads: "Descargas" };
+const bannerSections = { hero: "Slider de portada", home: "Notificaciones", news: "Novedades", courses: "Cursos", club: "Club", downloads: "Descargas" };
 const studentPages = {
   campus:["campus","roadmap","points"], club:["club"], documents:["student-documents"], tracks:["student-tracks"], messages:["student-messages"],
 };
@@ -196,9 +196,11 @@ function summaryRow(title, detail) {
 }
 
 function renderBannerList() {
+  get("add-banner").hidden = bannerFilter === "hero";
   const list = banners.filter(item => bannerFilter === "all" || item.section === bannerFilter);
   renderList(get("portal-banners"), list.map(item => {
-    const row = summaryRow(item.title, `${bannerSections[item.section]} · ${Number(item.enabled) ? "Publicado" : "Pausado"}`);
+    const section = item.section === "hero" ? `Portada · Banner ${item.sort_order} de 3` : bannerSections[item.section];
+    const row = summaryRow(item.title, `${section} · ${Number(item.enabled) ? "Publicado" : "Pausado"}`);
     const edit = element("button", "Editar");
     edit.type = "button";
     edit.onclick = () => {
@@ -473,7 +475,8 @@ async function prepareBannerImage(data) {
   }
   const picture = await createImageBitmap(file);
   const canvas = document.createElement("canvas");
-  [canvas.width, canvas.height] = data.get("section") === "home" ? [1600, 500] : [1200, 675];
+  const section = data.get("section");
+  [canvas.width, canvas.height] = section === "hero" ? [1200, 1200] : section === "home" ? [1600, 500] : [1200, 675];
   const scale = Math.max(canvas.width / picture.width, canvas.height / picture.height);
   canvas.getContext("2d").drawImage(picture, (canvas.width - picture.width * scale) / 2,
     (canvas.height - picture.height * scale) / 2, picture.width * scale, picture.height * scale);

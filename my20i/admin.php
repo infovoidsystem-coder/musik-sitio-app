@@ -94,11 +94,11 @@ function adminSchool(PDO $db, string $action, array $body): array
 
 function publicBanners(PDO $db, string $section): array
 {
-    if (!in_array($section, ['home', 'news', 'club', 'downloads', 'courses'], true)) {
+    if (!in_array($section, ['home', 'news', 'club', 'downloads', 'courses', 'hero'], true)) {
         throw new InvalidArgumentException('Elegí una sección válida.');
     }
     $query = $db->prepare('SELECT id, section, eyebrow, title, body AS text, meta, details, prices,
-                                  cta, target_url AS url, accent_color AS color, image_path
+                                  cta, target_url AS url, accent_color AS color, image_path, sort_order
                            FROM banners WHERE section = ? AND enabled = 1
                              AND (starts_at IS NULL OR starts_at <= CURRENT_TIMESTAMP)
                              AND (ends_at IS NULL OR ends_at > CURRENT_TIMESTAMP)
@@ -127,11 +127,14 @@ function saveBanner(PDO $db, array $config, array $data, ?array $file): array
     $title = trim((string) ($data['title'] ?? ''));
     $url = trim((string) ($data['url'] ?? ''));
     $color = $data['color'] ?? '#00eaf2';
-    if (!in_array($section, ['home', 'news', 'club', 'downloads', 'courses'], true)
+    if (!in_array($section, ['home', 'news', 'club', 'downloads', 'courses', 'hero'], true)
         || $title === '' || strlen($title) > 255 || strlen($url) > 2048
         || !isBannerLink($url)
         || !preg_match('/\A#[a-f0-9]{6}\z/i', (string) $color)) {
         throw new InvalidArgumentException('Revisá la sección, el título, el color y el enlace del banner.');
+    }
+    if ($section === 'hero' && !$id) {
+        throw new InvalidArgumentException('La portada tiene tres banners. Elegí uno para editarlo.');
     }
     $asset = $file ? storePortalFile($config, $file, ['jpg', 'png', 'webp']) : null;
     $db->beginTransaction();
@@ -143,6 +146,9 @@ function saveBanner(PDO $db, array $config, array $data, ?array $file): array
             $previous = $select->fetch();
             if (!$previous) {
                 throw new DomainException('El banner ya no existe.');
+            }
+            if ($previous['section'] !== $section && in_array('hero', [$section, $previous['section']], true)) {
+                throw new InvalidArgumentException('Los tres banners de portada tienen una posición fija.');
             }
             if ($previous['section'] !== $section && $previous['image_path'] && !$asset) {
                 throw new InvalidArgumentException('Subí una imagen con el formato de la nueva sección.');

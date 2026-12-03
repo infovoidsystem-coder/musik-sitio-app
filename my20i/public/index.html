@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Michroma&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <link id="admin-styles" rel="stylesheet" href="admin.css?v=musik-1" media="not all">
   <link rel="stylesheet" href="portal.css?v=client-1">
-  <script src="portal.js?v=client-1" defer></script>
+  <script src="portal.js?v=home-slider-1" defer></script>
 </head>
 <body>
   <aside id="admin-sidebar" hidden>
@@ -211,7 +211,8 @@
           <div class="admin-card-head"><div><h2>Banners por sección</h2><p>Administrá las promociones y sus imágenes.</p></div><button class="btn primary" type="button" id="add-banner" data-open-dialog="banner-dialog">＋ Nuevo banner</button></div>
           <div class="banner-section-tabs" aria-label="Filtrar banners">
             <button type="button" class="active" data-banner-filter="all" aria-pressed="true">Todos</button>
-            <button type="button" data-banner-filter="home" aria-pressed="false">Inicio</button>
+            <button type="button" data-banner-filter="hero" aria-pressed="false">Slider de portada</button>
+            <button type="button" data-banner-filter="home" aria-pressed="false">Notificaciones</button>
             <button type="button" data-banner-filter="news" aria-pressed="false">Novedades</button>
             <button type="button" data-banner-filter="courses" aria-pressed="false">Cursos</button>
             <button type="button" data-banner-filter="club" aria-pressed="false">Club</button>
@@ -227,7 +228,8 @@
           <label>Banner <select name="id"></select></label>
           <label>Sección
             <select name="section">
-              <option value="home">Inicio</option>
+              <option value="hero">Slider de portada</option>
+              <option value="home">Notificaciones</option>
               <option value="news">Novedades</option>
               <option value="courses">Cursos</option>
               <option value="club">Club</option>
@@ -241,7 +243,7 @@
           <label>Botón <input name="cta" maxlength="100"></label>
           <label>Enlace <input name="url" maxlength="2048"></label>
           <label>Color <input name="color" type="color" value="#00eaf2"></label>
-          <label>Imagen <input name="file" type="file" accept="image/jpeg,image/png,image/webp"><small id="banner-format">Inicio se ajusta a formato panorámico. Cursos y las demás secciones usan 16:9.</small></label>
+          <label>Imagen <input name="file" type="file" accept="image/jpeg,image/png,image/webp"><small id="banner-format">La portada usa una imagen cuadrada. Las notificaciones muestran el título y el enlace. Las demás secciones usan 16:9.</small></label>
           <label class="check"><input name="enabled" value="1" type="checkbox"> Publicado</label>
           <button>Guardar banner</button>
         </form>

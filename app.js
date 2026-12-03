@@ -271,6 +271,98 @@ const homeRotationBanners=[{id:20261101,section:'home',eyebrow:'FORMACIÓN MUSIK
 const defaultBanners=[masterclassBanner,{id:1,section:'home',eyebrow:'INSCRIPCIONES',title:'Inscripciones abiertas',text:'Nuevos grupos de DJ y Producción Musical.',meta:'Vacantes disponibles',details:[],prices:[],cta:'Conocer cursos',url:'#academia',color:'#00eaf2',image:'',enabled:true},...homeRotationBanners];
 const promo=document.querySelector('#promo-carousel'),news=document.querySelector('#news-slider');let bannerIndex=0,newsIndex=0,promoTimer,newsTimer;
 let serverBanners = null;
+
+const heroDefaults = [
+  {sort_order: 1, title: 'Mezclá. Producí. Soná profesional.', eyebrow: 'Academia de DJs y productores', cta: 'Ver formación', url: '#academia', image: 'assets/musik-logo-hd.png'},
+  {sort_order: 2, title: 'Inscripciones abiertas', eyebrow: 'INSCRIPCIONES', text: 'Encontrá tu próximo curso de DJ o Producción Musical.', cta: 'Ver cursos', url: 'programas/index.html', image: 'assets/familia-musik-hd.png'},
+  {sort_order: 3, title: 'DJ Profesional 1 y 2', eyebrow: 'FORMACIÓN DJ', text: 'De tu primera mezcla a una cabina profesional. Elegí el nivel que mejor se adapte a tu experiencia.', cta: 'Ver programas', url: 'programas/index.html', image: 'assets/pioneer-cdj-3000x-djm-v10.png'},
+];
+
+function setupHomeHero() {
+  const controls = document.querySelector('.hero-slider-controls');
+  if (!controls) return () => {};
+  const hero = controls.closest('.hero');
+  const copy = hero.querySelector('[data-hero-copy]');
+  const heading = copy.querySelector('h1');
+  const eyebrow = copy.querySelector('.eyebrow');
+  const description = copy.querySelector(':scope > p');
+  const primary = copy.querySelector('.btn.primary');
+  const image = hero.querySelector('[data-hero-visual] img');
+  const dots = controls.querySelector('[data-hero-dots]');
+  const introHeading = heading.innerHTML;
+  const introText = description.textContent;
+  const introElements = copy.querySelectorAll('.btn.ghost, .trust-row, .hero-signoff');
+  let slides = heroDefaults;
+  let current = 0;
+  let touchStart;
+
+  function show(index) {
+    current = (index + slides.length) % slides.length;
+    const slide = slides[current];
+    const intro = Number(slide.sort_order) === 1;
+    hero.classList.toggle('hero-campaign', !intro || Boolean(slide.customImage));
+    hero.style.setProperty('--hero-accent', /^#[0-9a-f]{6}$/i.test(slide.color) ? slide.color : '#00eaf2');
+    eyebrow.lastChild.textContent = ' ' + (slide.eyebrow || 'MUSIK');
+    if (intro && slide.title === heroDefaults[0].title) heading.innerHTML = introHeading;
+    else heading.textContent = slide.title;
+    description.textContent = [slide.text ?? introText, slide.meta].filter(Boolean).join(' · ');
+    primary.firstChild.textContent = (slide.cta || 'Ver más') + ' ';
+    try {
+      const url = new URL(slide.url || '#academia', location.href);
+      primary.href = url.origin === location.origin || url.protocol === 'https:' ? url.href : '#academia';
+    } catch { primary.href = '#academia'; }
+    for (const element of introElements) element.hidden = !intro;
+    if (image.getAttribute('src') !== slide.image) image.src = slide.image;
+    image.alt = intro && !slide.customImage ? 'MUSIK' : '';
+    for (const [position, dot] of Array.from(dots.children).entries()) {
+      if (position === current) dot.setAttribute('aria-current', 'true');
+      else dot.removeAttribute('aria-current');
+    }
+  }
+
+  function update(items) {
+    const slot = slides[current]?.sort_order;
+    slides = items.length ? items.slice(0, 3) : [heroDefaults[0]];
+    dots.replaceChildren(...slides.map((slide, index) => {
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      dot.setAttribute('aria-label', 'Ver banner ' + (index + 1) + ' · ' + slide.title);
+      dot.addEventListener('click', () => show(index));
+      return dot;
+    }));
+    controls.hidden = slides.length < 2;
+    show(Math.max(0, slides.findIndex(slide => slide.sort_order === slot)));
+  }
+
+  controls.addEventListener('click', event => {
+    const button = event.target.closest('[data-hero-step]');
+    if (button) show(current + Number(button.dataset.heroStep));
+  });
+  controls.addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    show(current + (event.key === 'ArrowRight' ? 1 : -1));
+  });
+  hero.addEventListener('touchstart', event => {
+    const {clientX, clientY} = event.changedTouches[0];
+    touchStart = {clientX, clientY};
+  }, {passive: true});
+  hero.addEventListener('touchend', event => {
+    if (!touchStart || slides.length < 2) return;
+    const {clientX, clientY} = event.changedTouches[0];
+    const dx = clientX - touchStart.clientX;
+    const dy = clientY - touchStart.clientY;
+    touchStart = null;
+    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) show(current + (dx < 0 ? 1 : -1));
+  }, {passive: true});
+  update(heroDefaults);
+  return items => update(items.flatMap(item => {
+    const fallback = heroDefaults.find(slide => slide.sort_order === Number(item.sort_order));
+    return fallback ? [{...fallback, ...item, sort_order: fallback.sort_order, image: item.image || fallback.image, customImage: Boolean(item.image)}] : [];
+  }));
+}
+
+const updateHomeHero = setupHomeHero();
 try{if(!localStorage.getItem('musik-masterclass-seed-v1')){const stored=JSON.parse(localStorage.getItem('musik-banners')||'null');if(Array.isArray(stored)&&!stored.some(b=>b.id===masterclassBanner.id)){stored.unshift(masterclassBanner);localStorage.setItem('musik-banners',JSON.stringify(stored))}localStorage.setItem('musik-masterclass-seed-v1','1')}}catch{}
 try{if(!localStorage.getItem('musik-home-rotation-seed-v1')){const stored=JSON.parse(localStorage.getItem('musik-banners')||'null')||defaultBanners;homeRotationBanners.forEach(item=>{if(!stored.some(b=>b.id===item.id))stored.push(item)});localStorage.setItem('musik-banners',JSON.stringify(stored));localStorage.setItem('musik-home-rotation-seed-v1','1')}}catch{}
 function safeBanners(){if(serverBanners)return serverBanners;try{return (JSON.parse(localStorage.getItem('musik-banners')||'null')||defaultBanners).map(b=>({...b,section:b.section||(b.id===20261022?'news':'home')}))}catch{return defaultBanners}}
@@ -292,7 +384,7 @@ function renderPromos(){
   promo.innerHTML = '<article class="promo-slide active"><div class="promo-identity"><span class="promo-signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="promo-tag"></span></div><div class="promo-copy"><strong></strong><p></p></div><a><span></span> →</a><span class="promo-progress" aria-hidden="true"></span></article><div class="promo-dots"></div>';
   const slide = promo.querySelector('.promo-slide');
   slide.style.setProperty('--promo', banner.color || '#00eaf2');
-  if (banner.image) {
+  if (banner.image && !promo.closest('.home-notifications')) {
     slide.classList.add('promo-with-image');
     slide.style.backgroundImage = `linear-gradient(90deg, rgba(5,5,7,.95), rgba(5,5,7,.67)), url(${JSON.stringify(banner.image)})`;
   }
@@ -383,8 +475,7 @@ async function loadServerBanners() {
   const endpoint = new URL(api, location.href);
   if (endpoint.origin !== location.origin) return;
   const sections = ['home', 'news', 'club', 'downloads'];
-  try {
-    const lists = await Promise.all(sections.map(async section => {
+  async function fetchSection(section) {
       const url = new URL(endpoint);
       url.search = new URLSearchParams({action:'banners', section});
       const response = await fetch(url, { signal: AbortSignal.timeout(7000) });
@@ -395,7 +486,10 @@ async function loadServerBanners() {
         ...banner, section, enabled:true,
         image: banner.image ? new URL(banner.image, endpoint).href : '',
       }));
-    }));
+  }
+  void fetchSection('hero').then(updateHomeHero).catch(() => {});
+  try {
+    const lists = await Promise.all(sections.map(fetchSection));
     serverBanners = lists.flat();
     refreshBannerSections();
   } catch {
