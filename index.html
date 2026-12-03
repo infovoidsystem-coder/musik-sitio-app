@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="public-header.css?v=2">
   <link rel="stylesheet" href="public-tools.css?v=6">
   <link rel="stylesheet" href="home-controls-depth.css?v=4">
-  <link rel="stylesheet" href="home-slider.css?v=1">
+  <link rel="stylesheet" href="home-slider.css?v=2">
 </head>
 <body>
   <div class="noise"></div>
@@ -32,7 +32,9 @@
   </header>
 
   <main>
-    <section class="hero" id="inicio" aria-label="Portada MUSIK">
+    <section class="home-hero-slider" id="inicio" aria-label="Carrusel de portada MUSIK">
+      <div class="home-hero-track" data-hero-track>
+      <article class="hero" data-hero-intro>
       <div class="club-lights" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="hero-eq" aria-hidden="true"></div>
       <div class="hero-copy" data-hero-copy aria-live="polite">
@@ -46,10 +48,24 @@
       <div class="hero-visual hero-brand" data-hero-visual>
         <img src="assets/musik-logo-hd.png" alt="MUSIK" fetchpriority="high">
       </div>
+      </article>
+      </div>
+      <template id="hero-campaign-template">
+        <article class="hero hero-campaign">
+          <div class="hero-visual hero-campaign-image" data-hero-visual><img alt=""></div>
+          <div class="hero-copy" data-hero-copy>
+            <div class="eyebrow"><i></i> MUSIK</div>
+            <h2></h2>
+            <p></p>
+            <div class="hero-actions"><a class="btn primary" href="#academia">Ver más <b>→</b></a></div>
+          </div>
+        </article>
+      </template>
       <div class="hero-slider-controls" aria-label="Cambiar banner de portada" hidden>
         <button type="button" data-hero-step="-1" aria-label="Banner anterior">←</button>
         <div data-hero-dots></div>
         <button type="button" data-hero-step="1" aria-label="Banner siguiente">→</button>
+        <button type="button" data-hero-pause aria-label="Pausar carrusel">Ⅱ</button>
       </div>
     </section>
 
@@ -182,7 +198,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="auth-config.js?v=2"></script>
   <script src="auth.js?v=2"></script>
-  <script src="app.js?v=home-slider-1"></script>
+  <script src="app.js?v=home-slider-2"></script>
   <script src="payments.js?v=profile-2"></script>
   <script src="site-extras.js"></script>
   <script src="brand-admin.js"></script>

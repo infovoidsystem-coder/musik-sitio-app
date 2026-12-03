@@ -279,82 +279,115 @@ const heroDefaults = [
 ];
 
 function setupHomeHero() {
-  const controls = document.querySelector('.hero-slider-controls');
-  if (!controls) return () => {};
-  const hero = controls.closest('.hero');
-  const copy = hero.querySelector('[data-hero-copy]');
-  const heading = copy.querySelector('h1');
-  const eyebrow = copy.querySelector('.eyebrow');
-  const description = copy.querySelector(':scope > p');
-  const primary = copy.querySelector('.btn.primary');
-  const image = hero.querySelector('[data-hero-visual] img');
+  const slider = document.querySelector('.home-hero-slider');
+  if (!slider) return () => {};
+  const track = slider.querySelector('[data-hero-track]');
+  const intro = track.querySelector('[data-hero-intro]');
+  const template = slider.querySelector('#hero-campaign-template');
+  const controls = slider.querySelector('.hero-slider-controls');
   const dots = controls.querySelector('[data-hero-dots]');
-  const introHeading = heading.innerHTML;
-  const introText = description.textContent;
-  const introElements = copy.querySelectorAll('.btn.ghost, .trust-row, .hero-signoff');
-  let slides = heroDefaults;
+  const pause = controls.querySelector('[data-hero-pause]');
+  const introTitle = intro.querySelector('h1').innerHTML;
+  const introText = intro.querySelector('.hero-copy > p').textContent;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let slides = [];
   let current = 0;
-  let touchStart;
+  let next = 0;
+  let timer;
+  let paused = reducedMotion.matches;
 
-  function show(index) {
-    current = (index + slides.length) % slides.length;
-    const slide = slides[current];
-    const intro = Number(slide.sort_order) === 1;
-    hero.classList.toggle('hero-campaign', !intro || Boolean(slide.customImage));
-    hero.style.setProperty('--hero-accent', /^#[0-9a-f]{6}$/i.test(slide.color) ? slide.color : '#00eaf2');
-    eyebrow.lastChild.textContent = ' ' + (slide.eyebrow || 'MUSIK');
-    if (intro && slide.title === heroDefaults[0].title) heading.innerHTML = introHeading;
+  function renderSlide(slide) {
+    const isIntro = slide.sort_order === 1;
+    const panel = isIntro ? intro : template.content.firstElementChild.cloneNode(true);
+    const copy = panel.querySelector('[data-hero-copy]');
+    const heading = copy.querySelector(isIntro ? 'h1' : 'h2');
+    const image = panel.querySelector('[data-hero-visual] img');
+    const link = copy.querySelector('.btn.primary');
+    panel.classList.toggle('hero-campaign', !isIntro || Boolean(slide.customImage));
+    panel.style.setProperty('--hero-accent', /^#[0-9a-f]{6}$/i.test(slide.color) ? slide.color : '#00eaf2');
+    copy.querySelector('.eyebrow').lastChild.textContent = ' ' + (slide.eyebrow || 'MUSIK');
+    if (isIntro && slide.title === heroDefaults[0].title) heading.innerHTML = introTitle;
     else heading.textContent = slide.title;
-    description.textContent = [slide.text ?? introText, slide.meta].filter(Boolean).join(' · ');
-    primary.firstChild.textContent = (slide.cta || 'Ver más') + ' ';
+    copy.querySelector(':scope > p').textContent = [slide.text ?? introText, slide.meta].filter(Boolean).join(' · ');
+    link.firstChild.textContent = (slide.cta || 'Ver más') + ' ';
     try {
       const url = new URL(slide.url || '#academia', location.href);
-      primary.href = url.origin === location.origin || url.protocol === 'https:' ? url.href : '#academia';
-    } catch { primary.href = '#academia'; }
-    for (const element of introElements) element.hidden = !intro;
-    if (image.getAttribute('src') !== slide.image) image.src = slide.image;
-    image.alt = intro && !slide.customImage ? 'MUSIK' : '';
-    for (const [position, dot] of Array.from(dots.children).entries()) {
-      if (position === current) dot.setAttribute('aria-current', 'true');
-      else dot.removeAttribute('aria-current');
+      link.href = url.origin === location.origin || url.protocol === 'https:' ? url.href : '#academia';
+    } catch { link.href = '#academia'; }
+    image.src = slide.image;
+    image.alt = isIntro && !slide.customImage ? 'MUSIK' : '';
+    return panel;
+  }
+
+  function select(index) {
+    current = index;
+    for (const [position, panel] of Array.from(track.children).entries()) {
+      panel.inert = position !== index;
+      if (position === index) dots.children[position].setAttribute('aria-current', 'true');
+      else dots.children[position].removeAttribute('aria-current');
     }
+  }
+
+  function go(index, instant = false) {
+    next = (index + slides.length) % slides.length;
+    track.scrollTo({left: next * track.clientWidth, behavior: instant || reducedMotion.matches ? 'instant' : 'smooth'});
+    if (instant) select(next);
+  }
+
+  function restart() {
+    clearTimeout(timer);
+    if (paused || slides.length < 2) return;
+    timer = setTimeout(() => {
+      if (!document.hidden && !slider.querySelector(':focus-visible')) go(current + 1);
+      restart();
+    }, 6500);
+  }
+
+  function navigate(index) {
+    go(index);
+    restart();
   }
 
   function update(items) {
     const slot = slides[current]?.sort_order;
     slides = items.length ? items.slice(0, 3) : [heroDefaults[0]];
+    track.replaceChildren(...slides.map(renderSlide));
     dots.replaceChildren(...slides.map((slide, index) => {
       const dot = document.createElement('button');
       dot.type = 'button';
       dot.setAttribute('aria-label', 'Ver banner ' + (index + 1) + ' · ' + slide.title);
-      dot.addEventListener('click', () => show(index));
+      dot.addEventListener('click', () => navigate(index));
       return dot;
     }));
     controls.hidden = slides.length < 2;
-    show(Math.max(0, slides.findIndex(slide => slide.sort_order === slot)));
+    go(Math.max(0, slides.findIndex(slide => slide.sort_order === slot)), true);
+    restart();
   }
 
+  track.addEventListener('scroll', () => {
+    if (!track.clientWidth || !slides.length) return;
+    const index = Math.min(slides.length - 1, Math.round(track.scrollLeft / track.clientWidth));
+    if (index !== current) select(index);
+  }, {passive: true});
+  track.addEventListener('touchend', restart, {passive: true});
+  track.addEventListener('scrollend', () => { next = current; });
   controls.addEventListener('click', event => {
     const button = event.target.closest('[data-hero-step]');
-    if (button) show(current + Number(button.dataset.heroStep));
+    if (button) navigate(next + Number(button.dataset.heroStep));
   });
   controls.addEventListener('keydown', event => {
     if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
     event.preventDefault();
-    show(current + (event.key === 'ArrowRight' ? 1 : -1));
+    navigate(next + (event.key === 'ArrowRight' ? 1 : -1));
   });
-  hero.addEventListener('touchstart', event => {
-    const {clientX, clientY} = event.changedTouches[0];
-    touchStart = {clientX, clientY};
-  }, {passive: true});
-  hero.addEventListener('touchend', event => {
-    if (!touchStart || slides.length < 2) return;
-    const {clientX, clientY} = event.changedTouches[0];
-    const dx = clientX - touchStart.clientX;
-    const dy = clientY - touchStart.clientY;
-    touchStart = null;
-    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) show(current + (dx < 0 ? 1 : -1));
-  }, {passive: true});
+  function syncPause() {
+    pause.textContent = paused ? '▶' : 'Ⅱ';
+    pause.setAttribute('aria-label', paused ? 'Reanudar carrusel' : 'Pausar carrusel');
+    restart();
+  }
+  pause.addEventListener('click', () => { paused = !paused; syncPause(); });
+  reducedMotion.addEventListener('change', event => { paused = event.matches; syncPause(); });
+  syncPause();
   update(heroDefaults);
   return items => update(items.flatMap(item => {
     const fallback = heroDefaults.find(slide => slide.sort_order === Number(item.sort_order));
