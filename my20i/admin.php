@@ -21,7 +21,10 @@ function adminSchool(PDO $db, string $action, array $body): array
             'courses' => $db->query('SELECT id, title, active FROM courses ORDER BY title')->fetchAll(),
             'groups' => $db->query('SELECT id, course_id, name, class_count, released_classes
                                     FROM course_groups ORDER BY name')->fetchAll(),
-            'students' => $db->query("SELECT a.id, a.email, p.full_name, p.artist_name
+            'materials' => $db->query("SELECT m.title, m.description, m.lesson_number, m.published, c.title AS course
+                                       FROM club_content m LEFT JOIN courses c ON c.id = m.course_id
+                                       ORDER BY m.created_at DESC LIMIT 200")->fetchAll(),
+            'students' => $db->query("SELECT a.id, a.email, p.full_name, p.artist_name, a.activated_at
                                       FROM accounts a JOIN profiles p ON p.id=a.id
                                       WHERE a.role='student' ORDER BY p.full_name, a.email")->fetchAll(),
         ];
@@ -91,7 +94,7 @@ function adminSchool(PDO $db, string $action, array $body): array
 
 function publicBanners(PDO $db, string $section): array
 {
-    if (!in_array($section, ['home', 'news', 'club', 'downloads'], true)) {
+    if (!in_array($section, ['home', 'news', 'club', 'downloads', 'courses'], true)) {
         throw new InvalidArgumentException('Elegí una sección válida.');
     }
     $query = $db->prepare('SELECT id, section, eyebrow, title, body AS text, meta, details, prices,
@@ -110,6 +113,13 @@ function publicBanners(PDO $db, string $section): array
     return $banners;
 }
 
+function isBannerLink(string $url): bool
+{
+    return $url === '' || safeContentUrl($url) !== null
+        || preg_match('/\A#[a-z0-9_-]+\z/i', $url) === 1
+        || preg_match('~\A(?:[a-z0-9_-]+/)*[a-z0-9_-]+\.html(?:#[a-z0-9_-]+)?\z~i', $url) === 1;
+}
+
 function saveBanner(PDO $db, array $config, array $data, ?array $file): array
 {
     $id = filter_var($data['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
@@ -117,9 +127,9 @@ function saveBanner(PDO $db, array $config, array $data, ?array $file): array
     $title = trim((string) ($data['title'] ?? ''));
     $url = trim((string) ($data['url'] ?? ''));
     $color = $data['color'] ?? '#00eaf2';
-    if (!in_array($section, ['home', 'news', 'club', 'downloads'], true)
+    if (!in_array($section, ['home', 'news', 'club', 'downloads', 'courses'], true)
         || $title === '' || strlen($title) > 255 || strlen($url) > 2048
-        || ($url !== '' && !safeContentUrl($url) && !preg_match('/\A#[a-z0-9_-]+\z/i', $url))
+        || !isBannerLink($url)
         || !preg_match('/\A#[a-f0-9]{6}\z/i', (string) $color)) {
         throw new InvalidArgumentException('Revisá la sección, el título, el color y el enlace del banner.');
     }
@@ -139,15 +149,15 @@ function saveBanner(PDO $db, array $config, array $data, ?array $file): array
             }
         }
         $values = [$section, substr((string) ($data['eyebrow'] ?? ''), 0, 100), $title,
-            substr((string) ($data['text'] ?? ''), 0, 8000), substr((string) ($data['cta'] ?? ''), 0, 100),
+            substr((string) ($data['text'] ?? ''), 0, 8000), substr((string) ($data['meta'] ?? ''), 0, 255), substr((string) ($data['cta'] ?? ''), 0, 100),
             $url, $color, ($data['enabled'] ?? '') === '1' ? 1 : 0, $asset['key'] ?? ($previous['image_path'] ?? null)];
         if ($id) {
-            $query = $db->prepare('UPDATE banners SET section=?, eyebrow=?, title=?, body=?, cta=?,
+            $query = $db->prepare('UPDATE banners SET section=?, eyebrow=?, title=?, body=?, meta=?, cta=?,
                                    target_url=?, accent_color=?, enabled=?, image_path=? WHERE id=?');
             $values[] = $id;
         } else {
             $query = $db->prepare('INSERT INTO banners
-                (section,eyebrow,title,body,cta,target_url,accent_color,enabled,image_path) VALUES (?,?,?,?,?,?,?,?,?)');
+                (section,eyebrow,title,body,meta,cta,target_url,accent_color,enabled,image_path) VALUES (?,?,?,?,?,?,?,?,?,?)');
         }
         $query->execute($values);
         $id = $id ?: (int) $db->lastInsertId();

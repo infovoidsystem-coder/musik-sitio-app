@@ -1373,7 +1373,7 @@
 
 .artist-picker {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
   padding: 10px;
   border-bottom: 1px solid #ffffff1f;
@@ -1405,6 +1405,7 @@
 }
 
 .artist-profile[hidden] { display: none; }
+.artist-profile--compact { grid-template-columns: minmax(0, 1fr); }
 .artist-profile .founder-photo { min-height: 345px; }
 .artist-profile .founder-photo img { position: absolute; inset: 0; object-position: center 24%; }
 .artist-profile .founder-photo::after { background: linear-gradient(transparent 77%, #09080d66); }
@@ -1412,10 +1413,37 @@
 .artist-profile .founder-copy h3 { margin: 0 0 12px; }
 .artist-profile .artist-genres { margin: 0 0 16px; color: #72e9ee; font-weight: 800; }
 
+.artist-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.founder-copy .artist-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  margin: 0;
+  padding: 6px 11px;
+  border: 1px solid #597378;
+  border-radius: 8px;
+  color: #dcf9fb;
+}
+
+.founder-copy .artist-links a:hover {
+  border-color: #67eff0;
+  background: #132e35;
+}
+
+.artist-links a:focus-visible { outline: 2px solid #ae77ff; outline-offset: 3px; }
+
 html[data-site-theme="light"] .artist-picker { border-color: #54466633; }
 html[data-site-theme="light"] .artist-picker button { background: #fffcff; color: #3a2b4b; border-color: #bcb0c8; }
 html[data-site-theme="light"] .artist-picker button[aria-pressed="true"] { background: #e9def6; color: #462662; border-color: #8055a5; }
 html[data-site-theme="light"] .artist-profile .artist-genres { color: #5d1d8b; }
+html[data-site-theme="light"] .founder-copy .artist-links a { border-color: #a99bb8; color: #462662; }
+html[data-site-theme="light"] .founder-copy .artist-links a:hover { border-color: #8055a5; background: #e9def6; }
 
 @media (min-width: 621px) and (prefers-reduced-motion: no-preference) {
   .artist-profile:not([hidden]) .founder-photo img { animation: artist-appear .22s ease-out; }

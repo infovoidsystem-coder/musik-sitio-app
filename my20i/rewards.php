@@ -1,6 +1,33 @@
 <?php
 declare(strict_types=1);
 
+function saveReward(PDO $db, array $body): array
+{
+    $id = $body['id'] ?? '';
+    $title = is_string($body['title'] ?? null) ? trim($body['title']) : '';
+    $description = is_string($body['description'] ?? null) ? trim($body['description']) : '';
+    $points = filter_var($body['points_required'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range'=>1,'max_range'=>1000000]]);
+    if (($id !== '' && !validPortalId($id)) || $title === '' || strlen($title) > 255
+        || strlen($description) > 8000 || !$points) {
+        throw new InvalidArgumentException('Revisá el nombre y la cantidad de puntos del premio.');
+    }
+    $values = [$title,$description,$points,($body['auto_unlock'] ?? '') === '1' ? 1 : 0,($body['active'] ?? '') === '1' ? 1 : 0];
+    if ($id === '') {
+        $id = portalId();
+        $db->prepare('INSERT INTO loyalty_rewards (title,description,points_required,auto_unlock,active,id) VALUES (?,?,?,?,?,?)')
+            ->execute([...$values,$id]);
+    } else {
+        $db->prepare('UPDATE loyalty_rewards SET title=?,description=?,points_required=?,auto_unlock=?,active=? WHERE id=?')
+            ->execute([...$values,$id]);
+    }
+    if ($values[3] && $values[4]) {
+        $db->prepare('INSERT INTO user_rewards (user_id,reward_id)
+            SELECT user_id, ? FROM loyalty_point_events GROUP BY user_id HAVING SUM(points) >= ?
+            ON DUPLICATE KEY UPDATE status=user_rewards.status')->execute([$id,$points]);
+    }
+    return ['id' => $id];
+}
+
 function readRewards(PDO $db, string $user): array
 {
     $movements = $db->prepare("SELECT points, reason, source_type, created_at

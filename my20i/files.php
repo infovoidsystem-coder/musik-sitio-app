@@ -18,7 +18,8 @@ function storePortalFile(array $config, array $file, array $accepted): array
         || !is_uploaded_file($file['tmp_name']) || $file['size'] > 16 * 1024 * 1024) {
         throw new InvalidArgumentException('Elegí un archivo de hasta 16 MB.');
     }
-    $types = ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+    $types = ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp',
+        'audio/mpeg' => 'mp3', 'audio/wav' => 'wav', 'audio/x-wav' => 'wav'];
     $extension = $types[(new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name'])] ?? '';
     if (!in_array($extension, $accepted, true)) {
         throw new InvalidArgumentException('El archivo tiene un formato no admitido.');
@@ -34,14 +35,15 @@ function storePortalFile(array $config, array $file, array $accepted): array
 
 function sendPortalFile(array $config, string $key, string $name, bool $inline): never
 {
-    if (!preg_match('/\A[a-f0-9]{48}\.(pdf|jpg|png|webp)\z/', $key, $match)) {
+    if (!preg_match('/\A[a-f0-9]{48}\.(pdf|jpg|png|webp|mp3|wav)\z/', $key, $match)) {
         respond(404, ['error' => 'Archivo no disponible.']);
     }
     $path = portalStorage($config) . DIRECTORY_SEPARATOR . $key;
     if (!is_file($path) || is_link($path)) {
         respond(404, ['error' => 'Archivo no disponible.']);
     }
-    $mime = ['pdf' => 'application/pdf', 'jpg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp'];
+    $mime = ['pdf' => 'application/pdf', 'jpg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp',
+        'mp3' => 'audio/mpeg', 'wav' => 'audio/wav'];
     header('Content-Type: ' . $mime[$match[1]]);
     header('Content-Length: ' . filesize($path));
     header('Content-Disposition: ' . ($inline ? 'inline' : 'attachment') . "; filename*=UTF-8''" . rawurlencode($name));

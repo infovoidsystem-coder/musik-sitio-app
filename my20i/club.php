@@ -5,8 +5,13 @@ function clubState(PDO $db, string $user): ?array
 {
     $query = $db->prepare("SELECT club_admission, access_mode, access_ends_at, content_enabled,
         (club_admission = 'approved' AND content_enabled = 1 AND access_mode <> 'manual_off'
-         AND (access_ends_at IS NULL OR access_ends_at > CURRENT_TIMESTAMP)) AS allowed
-        FROM profiles WHERE id = ?");
+         AND (access_ends_at IS NULL OR access_ends_at > CURRENT_TIMESTAMP)
+         AND (access_mode = 'manual_on' OR NOT EXISTS (SELECT 1 FROM memberships m WHERE m.user_id = p.id)
+             OR EXISTS (SELECT 1 FROM memberships m WHERE m.user_id = p.id AND m.status='active'
+                 AND m.payment_verified_at IS NOT NULL
+                 AND (m.starts_at IS NULL OR m.starts_at <= CURRENT_TIMESTAMP)
+                 AND (m.ends_at IS NULL OR m.ends_at > CURRENT_TIMESTAMP)))) AS allowed
+        FROM profiles p WHERE p.id = ?");
     $query->execute([$user]);
     return $query->fetch() ?: null;
 }
@@ -14,14 +19,21 @@ function clubState(PDO $db, string $user): ?array
 function readClub(PDO $db, string $user): array
 {
     $state = clubState($db, $user);
-    $result = ['admission' => $state['club_admission'] ?? 'none', 'allowed' => (bool) ($state['allowed'] ?? false), 'events' => []];
+    $result = ['admission' => $state['club_admission'] ?? 'none', 'allowed' => (bool) ($state['allowed'] ?? false), 'events' => [], 'plans' => []];
     if ($result['allowed']) {
+        $plans = $db->prepare("SELECT DISTINCT p.name,p.description FROM memberships m JOIN membership_plans p ON p.id=m.plan_id
+            WHERE m.user_id=? AND m.status='active' AND m.payment_verified_at IS NOT NULL
+            AND (m.starts_at IS NULL OR m.starts_at<=CURRENT_TIMESTAMP) AND (m.ends_at IS NULL OR m.ends_at>CURRENT_TIMESTAMP)");
+        $plans->execute([$user]);
+        $result['plans'] = $plans->fetchAll();
         $list = $db->prepare("SELECT e.id, e.title, e.location, e.starts_at, e.capacity,
             GREATEST(0, CAST(e.capacity AS SIGNED) - (SELECT COUNT(*) FROM reservations r WHERE r.event_id = e.id AND r.status = 'confirmed')) AS remaining,
             EXISTS(SELECT 1 FROM reservations own WHERE own.event_id = e.id AND own.user_id = ?
                    AND own.status = 'confirmed') AS reserved
-            FROM events e WHERE e.active = 1 AND e.starts_at > CURRENT_TIMESTAMP ORDER BY e.starts_at");
-        $list->execute([$user]);
+            FROM events e WHERE e.starts_at > CURRENT_TIMESTAMP AND (e.active=1 OR EXISTS (
+                SELECT 1 FROM reservations own WHERE own.event_id=e.id AND own.user_id=? AND own.status='confirmed'
+            )) ORDER BY e.starts_at");
+        $list->execute([$user, $user]);
         $result['events'] = $list->fetchAll();
     }
     return $result;
@@ -41,9 +53,9 @@ function saveReservation(PDO $db, string $user, mixed $eventId, bool $cancel): a
     }
     $db->beginTransaction();
     try {
-        $lock = $db->prepare("SELECT capacity FROM events WHERE id = ? AND active = 1
+        $lock = $db->prepare("SELECT capacity FROM events WHERE id = ? AND (active=1 OR ?=1)
                               AND starts_at > CURRENT_TIMESTAMP FOR UPDATE");
-        $lock->execute([$eventId]);
+        $lock->execute([$eventId, $cancel ? 1 : 0]);
         $capacity = $lock->fetchColumn();
         if ($capacity === false) {
             throw new DomainException('La actividad ya no está disponible.');
@@ -82,6 +94,10 @@ function adminClub(PDO $db, string $action, array $body): array
 {
     if ($action === 'club-admin') {
         return [
+            'events' => $db->query("SELECT e.id, e.title, e.location, e.starts_at, e.capacity, e.active,
+                (SELECT COUNT(*) FROM reservations r WHERE r.event_id = e.id AND r.status = 'confirmed') AS booked
+                FROM events e WHERE e.starts_at > CURRENT_TIMESTAMP
+                ORDER BY e.starts_at")->fetchAll(),
             'requests' => $db->query("SELECT a.id, a.email, p.full_name, p.club_admission
                 FROM profiles p JOIN accounts a ON a.id = p.id WHERE a.role = 'student'
                 AND p.club_admission <> 'none' ORDER BY p.full_name, a.email")->fetchAll(),
@@ -90,11 +106,26 @@ function adminClub(PDO $db, string $action, array $body): array
                 JOIN profiles p ON p.id = a.id ORDER BY r.created_at DESC LIMIT 200")->fetchAll(),
         ];
     }
+    if ($action === 'event-visibility') {
+        if (!validPortalId($body['id'] ?? null) || !is_bool($body['active'] ?? null)) {
+            throw new InvalidArgumentException('Elegí una actividad válida.');
+        }
+        $db->prepare('UPDATE events SET active=? WHERE id=? AND starts_at>CURRENT_TIMESTAMP')
+            ->execute([$body['active'] ? 1 : 0,$body['id']]);
+        return ['saved' => true];
+    }
     if ($action === 'club-decision') {
         $id = $body['user_id'] ?? null;
         $state = $body['admission'] ?? null;
         if (!validPortalId($id) || !in_array($state, ['approved', 'denied'], true)) {
             throw new InvalidArgumentException('Elegí una solicitud y una decisión válida.');
+        }
+        if ($state === 'approved') {
+            $paid = $db->prepare("SELECT 1 FROM memberships WHERE user_id=? AND status='active'
+                AND payment_verified_at IS NOT NULL AND (starts_at IS NULL OR starts_at<=CURRENT_TIMESTAMP)
+                AND (ends_at IS NULL OR ends_at>CURRENT_TIMESTAMP) LIMIT 1");
+            $paid->execute([$id]);
+            if (!$paid->fetchColumn()) throw new DomainException('Asigná un plan vigente y confirmá el pago antes de aprobar el ingreso.');
         }
         $query = $db->prepare("UPDATE profiles p JOIN accounts a ON a.id = p.id SET p.club_admission = ?
                               WHERE p.id = ? AND a.role = 'student' AND p.club_admission <> 'none'");

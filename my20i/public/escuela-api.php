@@ -6,6 +6,13 @@ require_once dirname(__DIR__) . '/admin.php';
 require_once dirname(__DIR__) . '/files.php';
 require_once dirname(__DIR__) . '/club.php';
 require_once dirname(__DIR__) . '/rewards.php';
+require_once dirname(__DIR__) . '/profiles.php';
+require_once dirname(__DIR__) . '/accounts.php';
+require_once dirname(__DIR__) . '/documents.php';
+require_once dirname(__DIR__) . '/tracks.php';
+require_once dirname(__DIR__) . '/memberships.php';
+require_once dirname(__DIR__) . '/messages.php';
+require_once dirname(__DIR__) . '/campus.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -25,8 +32,8 @@ function getPostBody(): array
     if (strtolower(trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '')[0])) !== 'application/json') {
         respond(415, ['error' => 'Enviá el formulario en formato JSON.']);
     }
-    $body = file_get_contents('php://input', false, null, 0, 4097);
-    if ($body === false || strlen($body) > 4096) {
+    $body = file_get_contents('php://input', false, null, 0, 16385);
+    if ($body === false || strlen($body) > 16384) {
         respond(413, ['error' => 'El formulario supera el tamaño permitido.']);
     }
     $payload = json_decode($body, true);
@@ -60,13 +67,20 @@ try {
     $action = $_GET['action'] ?? 'session';
     $method = $_SERVER['REQUEST_METHOD'] ?? '';
     $adminActions = ['school-admin', 'create-group', 'assign-group', 'release-class', 'publish-material', 'banner-admin', 'save-banner',
-        'club-admin', 'club-decision', 'create-event', 'student-rewards', 'complete-course', 'award-reward', 'adjust-points'];
+        'club-admin', 'club-decision', 'create-event', 'student-rewards', 'complete-course', 'award-reward', 'adjust-points',
+        'student-profile', 'save-profile', 'create-student', 'renew-student-activation',
+        'upload-document', 'document-visibility', 'review-track', 'membership-admin', 'save-plan', 'save-membership',
+        'send-message', 'reward-admin', 'save-reward', 'event-visibility', 'campus-admin', 'save-campus'];
     $expectedMethod = match ($action) {
         'session', 'roadmap', 'material', 'school-admin', 'banners', 'banner-admin', 'banner-image', 'club',
-        'club-admin', 'rewards', 'student-rewards' => 'GET',
+        'club-admin', 'rewards', 'student-rewards', 'student-profile', 'documents', 'document',
+        'tracks', 'tracks-public', 'track-audio', 'membership-admin', 'messages', 'reward-admin', 'campus-admin', 'campus',
+        'downloads-public', 'plans-public' => 'GET',
         'login', 'logout', 'activate', 'create-group', 'assign-group', 'release-class', 'publish-material', 'save-banner',
         'club-request', 'reserve-event', 'cancel-event', 'club-decision', 'create-event', 'complete-course', 'award-reward',
-        'adjust-points' => 'POST',
+        'adjust-points', 'save-profile', 'create-student', 'renew-student-activation',
+        'upload-document', 'document-visibility', 'submit-track', 'review-track', 'save-plan', 'save-membership',
+        'send-message', 'save-reward', 'event-visibility', 'save-campus' => 'POST',
         default => null,
     };
     if ($expectedMethod === null) {
@@ -76,12 +90,11 @@ try {
         header('Allow: ' . $expectedMethod);
         respond(405, ['error' => 'Método no permitido.']);
     }
-    $isUpload = in_array($action, ['publish-material', 'save-banner'], true);
+    $isUpload = in_array($action, ['publish-material', 'save-banner', 'upload-document', 'submit-track'], true);
     $body = $method === 'POST' && !$isUpload ? getPostBody() : [];
 
     // Supply this path through the server environment, outside the document root.
-    $configPath = getenv('MUSIK_PORTAL_CONFIG');
-    $configPath = $configPath ? realpath($configPath) : false;
+    $configPath = realpath(getenv('MUSIK_PORTAL_CONFIG') ?: dirname(__DIR__) . '/portal-config.php');
     $webRoot = realpath($_SERVER['DOCUMENT_ROOT'] ?? '');
     if (!$configPath || !$webRoot || str_starts_with($configPath, $webRoot . DIRECTORY_SEPARATOR)
         || !is_file($configPath) || !is_readable($configPath)) {
@@ -101,6 +114,7 @@ try {
     $db->exec("SET time_zone = '+00:00'");
 
     if ($action === 'banners') {
+        header('Access-Control-Allow-Origin: *');
         $section = $_GET['section'] ?? 'home';
         if (!is_string($section)) {
             throw new InvalidArgumentException('Elegí una sección válida.');
@@ -114,6 +128,17 @@ try {
             AND (ends_at IS NULL OR ends_at > CURRENT_TIMESTAMP)');
         $banner->execute([$id ?: 0]);
         sendPortalFile($config, (string) $banner->fetchColumn(), 'Banner MUSIK', true);
+    }
+    if ($action === 'tracks-public') {
+        respond(200, ['tracks' => tracksFor($db, null)]);
+    }
+    if ($action === 'downloads-public') {
+        respond(200, ['downloads' => $db->query("SELECT id,title,file_name FROM portal_documents
+            WHERE kind='download' AND visible=1 ORDER BY created_at DESC LIMIT 20")->fetchAll()]);
+    }
+    if ($action === 'plans-public') {
+        respond(200, ['plans' => $db->query('SELECT name,description,price_ars FROM membership_plans
+            WHERE active=1 AND price_ars>0 ORDER BY price_ars')->fetchAll()]);
     }
 
     ini_set('session.use_strict_mode', '1');
@@ -182,6 +207,36 @@ try {
     $csrf = $account ? ($_SESSION['csrf'] ?? '') : '';
     session_write_close();
 
+    if ($action === 'campus') {
+        if (($account['role'] ?? null) !== 'student') respond(401, ['error' => 'Ingresá con tu cuenta de alumno.']);
+        respond(200, campusDetails($db, $account['id']));
+    }
+    $file = $_FILES['file'] ?? null;
+    if ($file && ($file['error'] ?? null) === UPLOAD_ERR_NO_FILE) {
+        $file = null;
+    }
+    if ($action === 'track-audio') {
+        $track = trackAudio($db, $account, $_GET['id'] ?? null);
+        if (!$track) respond(404, ['error' => 'Track no disponible.']);
+        $extension = pathinfo($track['audio_file'], PATHINFO_EXTENSION);
+        sendPortalFile($config, $track['audio_file'], $track['title'] . '.' . $extension, true);
+    }
+    if (in_array($action, ['documents', 'document', 'tracks', 'submit-track', 'messages'], true)) {
+        if (!$account) respond(401, ['error' => 'Ingresá al portal para continuar.']);
+        if ($action === 'documents') respond(200, ['documents' => listDocuments($db, $account)]);
+        if ($action === 'tracks') respond(200, ['tracks' => tracksFor($db, $account)]);
+        if ($action === 'messages') respond(200, ['messages' => memberMessages($db, $account)]);
+        if ($action === 'submit-track') {
+            if ($account['role'] !== 'student' || $csrf === '' || !hash_equals($csrf, $_SERVER['HTTP_X_MUSIK_CSRF'] ?? '')) {
+                respond(403, ['error' => 'Volvé a cargar el portal antes de enviar el track.']);
+            }
+            respond(201, submitTrack($db, $config, $account['id'], $_POST, $file));
+        }
+        $document = findDocument($db, $account, $_GET['id'] ?? null);
+        if (!$document) respond(404, ['error' => 'Archivo no disponible.']);
+        sendPortalFile($config, $document['file_path'], $document['file_name'], false);
+    }
+
     if (in_array($action, $adminActions, true)) {
         if (($account['role'] ?? null) !== 'admin') {
             respond(403, ['error' => 'Esta acción requiere permisos de administración.']);
@@ -189,10 +244,23 @@ try {
         if ($method === 'POST' && ($csrf === '' || !hash_equals($csrf, $_SERVER['HTTP_X_MUSIK_CSRF'] ?? ''))) {
             respond(403, ['error' => 'Volvé a cargar el panel antes de guardar.']);
         }
-        $file = $_FILES['file'] ?? null;
-        if ($file && ($file['error'] ?? null) === UPLOAD_ERR_NO_FILE) {
-            $file = null;
+        if ($action === 'upload-document') respond(201, addDocument($db, $config, $_POST, $file));
+        if ($action === 'document-visibility') respond(200, setDocumentVisibility($db, $body));
+        if ($action === 'review-track') respond(200, reviewTrack($db, $body));
+        if ($action === 'membership-admin') respond(200, membershipData($db));
+        if ($action === 'save-plan') respond(200, saveMembershipPlan($db, $body));
+        if ($action === 'save-membership') respond(200, saveMembership($db, $body));
+        if ($action === 'send-message') respond(201, sendMemberMessage($db, $account['id'], $body));
+        if ($action === 'reward-admin') respond(200, ['rewards' => $db->query(
+            'SELECT id,title,description,points_required,auto_unlock,active FROM loyalty_rewards ORDER BY points_required'
+        )->fetchAll()]);
+        if ($action === 'save-reward') respond(200, saveReward($db, $body));
+        if ($action === 'campus-admin') {
+            $id = $_GET['user_id'] ?? null;
+            if (!validPortalId($id)) throw new InvalidArgumentException('Elegí una cuenta de alumno.');
+            respond(200, campusDetails($db, $id));
         }
+        if ($action === 'save-campus') respond(200, saveCampusDetails($db, $body['user_id'] ?? null, $body));
         if ($action === 'publish-material') {
             respond(201, publishSchoolMaterial($db, $config, $_POST, $file));
         }
@@ -200,10 +268,10 @@ try {
             respond(200, saveBanner($db, $config, $_POST, $file));
         }
         if ($action === 'banner-admin') {
-            respond(200, ['banners' => $db->query('SELECT id, section, eyebrow, title, body AS text,
+            respond(200, ['banners' => $db->query('SELECT id, section, eyebrow, title, body AS text, meta,
                 cta, target_url AS url, accent_color AS color, enabled FROM banners ORDER BY section, sort_order, id DESC')->fetchAll()]);
         }
-        if (in_array($action, ['club-admin', 'club-decision', 'create-event'], true)) {
+        if (in_array($action, ['club-admin', 'club-decision', 'create-event', 'event-visibility'], true)) {
             respond(200, adminClub($db, $action, $body));
         }
         if ($action === 'student-rewards') {
@@ -212,6 +280,15 @@ try {
                 throw new InvalidArgumentException('Elegí un alumno.');
             }
             respond(200, readRewards($db, $user));
+        }
+        if ($action === 'student-profile' || $action === 'save-profile') {
+            respond(200, adminProfile($db, $action, $_GET['user_id'] ?? $body['user_id'] ?? null, $body));
+        }
+        if ($action === 'create-student') {
+            respond(201, createStudent($db, $body, $config['portal_url'] ?? ''));
+        }
+        if ($action === 'renew-student-activation') {
+            respond(200, renewStudentActivation($db, $body['user_id'] ?? null, $config['portal_url'] ?? ''));
         }
         if (in_array($action, ['complete-course', 'award-reward', 'adjust-points'], true)) {
             respond(200, changeRewards($db, $account['id'], $action, $body));

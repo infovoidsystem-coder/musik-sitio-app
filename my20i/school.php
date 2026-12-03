@@ -18,6 +18,12 @@ function activateAccount(PDO $db, string $token, string $password): bool
             return false;
         }
 
+        $account = $db->prepare('SELECT id FROM accounts WHERE id = ? AND activated_at IS NULL FOR UPDATE');
+        $account->execute([$accountId]);
+        if (!$account->fetchColumn()) {
+            $db->rollBack();
+            return false;
+        }
         $consume = $db->prepare(
             'UPDATE activation_tokens SET used_at = CURRENT_TIMESTAMP WHERE token_hash = ?
              AND used_at IS NULL AND expires_at > CURRENT_TIMESTAMP'

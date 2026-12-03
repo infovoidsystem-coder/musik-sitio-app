@@ -1,6 +1,6 @@
 # Migración de MUSIK a My20i
 
-El proyecto de Supabase sigue atendiendo el sitio actual. La base de My20i es independiente y ya tiene una copia de los diez cursos del catálogo. El código PHP de este directorio está en preparación para el entorno de pruebas.
+El portal nuevo usa exclusivamente My20i. La base contiene una copia de los diez cursos del catálogo y usa las migraciones numeradas 001 a 008. Los usuarios se dan de alta en el portal nuevo. El despliegue ocupa una ruta separada del sitio anterior.
 
 | Función | Origen | Destino y comprobación antes de publicar |
 | --- | --- | --- |
@@ -16,4 +16,22 @@ El proyecto de Supabase sigue atendiendo el sitio actual. La base de My20i es in
 
 Ejecutar `sql/inventory_supabase.sql` en el SQL Editor para obtener el recuento de tablas sin incluir datos personales. Verificar por separado los cambios propios del navegador, en particular los banners, la agenda y los planes. Los datos de demostración no corresponden a cuentas o movimientos reales.
 
-El prototipo de Escuela usa PHP 8.1 o superior con PDO MySQL. Su raíz pública es `public/`. La variable de entorno `MUSIK_PORTAL_CONFIG` apunta a un archivo PHP privado que devuelve los campos `dsn`, `db_user`, `db_password` y `rate_limit_secret`. Aplicar las migraciones MySQL numeradas en orden en el entorno de pruebas. Las cuatro primeras ya se ejecutaron en la base nueva. Los endpoints de Escuela y el esquema para banners no están conectados a los portales actuales.
+## Portal de pruebas
+
+La prueba está desplegada en `https://musikargentina.com/musik-pruebas/` y se conecta a la base nueva. Se verificaron por HTTPS el acceso, los grupos, la descarga privada, la publicación de banners, las reservas, los puntos y la suspensión de alumnos con cuentas ficticias. Estas cuentas y sus registros de prueba ya se retiraron de My20i.
+
+Usa PHP 8.1 o superior con PDO MySQL y Fileinfo. El directorio `public/` contiene la interfaz. El código PHP puede mantenerse fuera del directorio web y cargarse mediante una entrada PHP pública que lo incluya. Usar una ruta HTTPS de prueba que no reemplace el sitio publicado. El portal responde 503 hasta que tiene una configuración legible.
+
+Para el diseño del panel, copiar `admin.css` y `assets/musik-logo-hd.png` del sitio principal a las mismas rutas dentro de la carpeta pública del portal.
+
+Facturación permite adjuntar archivos ya emitidos. Una factura interna solo es visible para administración. Una factura asignada también está disponible para su destinatario en el portal. Las descargas del Club exigen acceso vigente. El sello recibe MP3, WAV o enlaces HTTPS. La aprobación y la publicación son acciones separadas. Mensajes entrega avisos dentro del portal.
+
+La vista pública se empaqueta con `python my20i/bin/build-public-preview.py /directorio/nuevo` y se sirve desde `/musik-pruebas/web/`. Los banners se editan desde Administración → Banners, con la sección Cursos para el catálogo. El Campus lee horas y beneficios por alumno. El Club solo habilita nuevas solicitudes cuando administración confirma el pago de un plan vigente. Se puede definir cada arancel en Membresías.
+
+Configurar `MUSIK_PORTAL_CONFIG` con la ruta absoluta del archivo privado, o guardarlo como `portal-config.php` junto a `school.php`. El archivo devuelve los campos `dsn`, `db_user`, `db_password`, `rate_limit_secret`, `storage_path` y `portal_url`. El secreto de límite de intentos debe ser independiente. La carpeta de archivos debe existir fuera del directorio web y permitir escritura al proceso PHP. Conservar la configuración fuera del repositorio.
+
+## Cuentas y fichas
+
+Desde Administración, crear cada cuenta de alumno con nombre y correo. El portal guarda la cuenta, su ficha y los permisos en MySQL y muestra un enlace de activación privado. El administrador puede renovar ese enlace mientras la cuenta siga sin activar.
+
+Emitir los enlaces con `php bin/activation-link.php correo https://portal.example/`. El destinatario elige una contraseña. Cada enlace vence en 24 horas y se usa una sola vez. Hay que transmitirlo por un canal privado.

@@ -5,17 +5,34 @@
   <meta name="description" content="Cursos, carreras y especializaciones de MUSIK.">
   <link rel="stylesheet" href="programa.css?v=3"><link rel="stylesheet" href="catalogo.css?v=6"><link rel="stylesheet" href="catalog-jog.css?v=4"><link rel="stylesheet" href="catalog-hardware-details.css?v=3"><link rel="stylesheet" href="../theme.css?v=11"><link rel="stylesheet" href="../public-header.css?v=3"><link rel="stylesheet" href="../public-tools.css?v=6">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700;800&family=Michroma&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="promociones.css?v=3">
   <title>Programas — MUSIK</title>
 </head>
 <body class="program-catalog">
   <header class="program-top public-header"><a class="program-brand brand" href="../index.html"><img src="../assets/musik-logo-hd.png" alt="MUSIK"><span>ACADEMIA DE<br>MÚSICA</span></a><nav class="program-nav desktop-nav"><a href="../index.html">Inicio</a><a href="../club.html#nosotros">Nosotros</a><a class="active" href="index.html">Cursos</a><a href="../club.html#agenda">Reservas</a><a href="../club.html">Club</a><a href="../index.html#descargas">Descargas</a><a href="../shop.html">Shop</a></nav><a class="member-btn cdj-load" href="../club.html"><span class="load-key">LOAD <i>↗</i></span><strong>Ingresá al Club</strong></a></header>
   <main>
+    <section class="course-promotions" id="course-promotions" aria-labelledby="course-promotions-title">
+      <h2 id="course-promotions-title">Ofertas, promociones y novedades</h2>
+      <article class="course-promotion">
+        <div class="course-promotion-label">
+          <span class="course-promotion-signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          <span data-promo-label>FORMACIÓN MUSIK</span>
+        </div>
+        <div class="course-promotion-copy">
+          <h3 data-promo-title>Encontrá tu próximo curso</h3>
+          <p data-promo-text>Cursos de DJ, producción musical y especializaciones.</p>
+        </div>
+        <a class="course-promotion-link" data-promo-link href="#catalogo">Ver cursos →</a>
+        <div class="course-promotion-image" data-promo-image hidden><img alt="" loading="lazy"></div>
+        <div class="course-promotion-controls" data-promo-controls aria-label="Elegir promoción" hidden></div>
+      </article>
+    </section>
    <div class="catalog-layout">
     <div class="catalog-main">
     <section class="catalog-hero">
       <div class="catalog-hero-copy"><span class="program-eyebrow">FORMACIÓN MUSIK</span><h1>Elegí tu próximo nivel.</h1><p>Cursos, carreras y especializaciones con páginas propias, contenidos claros y acceso directo a inscripción.</p></div>
     </section>
-    <section class="catalog-grid">
+    <section class="catalog-grid" id="catalogo">
       <a href="dj-profesional-1.html"><span>CURSO / INICIAL</span><strong>DJ Profesional 1</strong><small>12 clases · 24 horas</small></a>
       <a class="featured-catalog" href="dj-profesional-2.html"><span>CURSO / AVANZADO</span><strong>DJ Profesional 2</strong><small>12 clases · DJ Avanzado</small></a>
       <a href="produccion-musical-1.html"><span>PRODUCCIÓN / INICIAL</span><strong>Producción Musical 1</strong><small>12 clases · Ableton Live</small></a>
@@ -64,6 +81,7 @@
   <footer class="program-footer"><span>© 2026 MUSIK Argentina</span><span>Fitz Roy 1627 · Palermo · CABA</span></footer>
   <script src="../theme.js?v=9"></script>
   <script src="catalog-jog.js?v=4"></script>
+  <script src="promociones.js?v=2" defer></script>
   <script src="../site-extras.js"></script>
 </body>
 </html>

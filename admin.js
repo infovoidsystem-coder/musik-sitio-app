@@ -4,6 +4,19 @@ const defaultBanners=[{id:20261022,section:'news',eyebrow:'MUSIK MASTERCLASS',ti
 let events=JSON.parse(localStorage.getItem('musik-events')||'null')||defaultEvents;
 let banners=JSON.parse(localStorage.getItem('musik-banners')||'null')||defaultBanners;banners=banners.map(b=>({...b,section:b.section||(b.id===20261022?'news':'home')}));try{if(!localStorage.getItem('musik-masterclass-seed-v1')){if(!banners.some(b=>b.id===20261022))banners.unshift(defaultBanners[0]);localStorage.setItem('musik-banners',JSON.stringify(banners));localStorage.setItem('musik-masterclass-seed-v1','1')}}catch{}
 const eventList=document.querySelector('#admin-events'),bannerList=document.querySelector('#admin-banners');
+const exportBannersButton = document.createElement('button');
+exportBannersButton.className = 'edit-banner';
+exportBannersButton.type = 'button';
+exportBannersButton.textContent = 'Exportar banners';
+document.querySelector('#new-banner')?.before(exportBannersButton);
+exportBannersButton.addEventListener('click', () => {
+  const file = new Blob([JSON.stringify(banners, null, 2)], { type: 'application/json' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(file);
+  link.download = 'musik-banners.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+});
 function saveEvents(){localStorage.setItem('musik-events',JSON.stringify(events));renderEvents()}
 function renderEvents(){eventList.innerHTML=events.map(e=>`<article class="admin-event"><div class="admin-date">${e.day}<small>${e.month}</small></div><div><h3>${e.title}</h3><p>${e.time} h · ${e.place}</p></div><div class="capacity-control"><b>${e.booked}/${e.capacity}</b> reservas</div><button class="toggle ${e.enabled?'on':''}" data-event-toggle="${e.id}" aria-label="${e.enabled?'Pausar':'Publicar'}"></button></article>`).join('');document.querySelector('#total-bookings').textContent=events.reduce((a,e)=>a+e.booked,0);document.querySelector('#total-events').textContent=events.filter(e=>e.enabled).length;document.querySelector('#total-spots').textContent=events.filter(e=>e.enabled).reduce((a,e)=>a+Math.max(0,e.capacity-e.booked),0);eventList.querySelectorAll('[data-event-toggle]').forEach(b=>b.onclick=()=>{const e=events.find(x=>x.id===Number(b.dataset.eventToggle));e.enabled=!e.enabled;saveEvents()})}
 function saveBanners(){try{localStorage.setItem('musik-banners',JSON.stringify(banners));renderBanners()}catch{showToast('La imagen es demasiado pesada. Probá con una menor a 1 MB.')}}

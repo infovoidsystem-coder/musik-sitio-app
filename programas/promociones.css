@@ -1,0 +1,63 @@
+.course-promotions[hidden], .course-promotions [hidden] { display: none; }
+.course-promotions {
+  --promo-edge: #00dce6;
+  padding: clamp(1rem, 3vw, 2.5rem) 7vw;
+  background: #101016;
+  color: #f7f6fc;
+  border-bottom: 1px solid #30313a;
+}
+.course-promotions > h2 {
+  margin: 0 0 .65rem;
+  font: 600 clamp(.9rem, 1.7vw, 1.3rem)/1.35 "Michroma", sans-serif;
+  text-wrap: balance;
+}
+.course-promotion {
+  isolation: isolate;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(8rem, 17%) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(.5rem, 2.6vw, 2rem);
+  min-height: 108px;
+  padding: clamp(.8rem, 2.2vw, 1.55rem) clamp(1rem, 3.4vw, 2.4rem);
+  overflow: hidden;
+  border: 1px solid #454551;
+  border-inline-start: 4px solid var(--promo-edge);
+  border-radius: 13px;
+  background: radial-gradient(ellipse at 84% 42%, color-mix(in srgb, var(--promo-edge) 16%, transparent), transparent 48%), #171720;
+}
+.course-promotion:has(.course-promotion-controls:not([hidden])) { padding-bottom: 2.2rem; }
+.course-promotion-label { display: flex; align-items: center; gap: .55rem; color: #72f2f7; font-size: .66rem; font-weight: 800; letter-spacing: .12em; overflow-wrap: anywhere; }
+.course-promotion-signal { display: inline-flex; flex: none; align-items: center; gap: 2px; }
+.course-promotion-signal i { width: 2px; height: 8px; border-radius: 1px; background: currentColor; }
+.course-promotion-copy { min-width: 0; }
+.course-promotion-copy h3 { margin: 0 0 .2rem; font-size: clamp(1.15rem, 2.7vw, 1.85rem); line-height: 1.15; text-wrap: balance; overflow-wrap: anywhere; }
+.course-promotion-copy p { margin: 0; color: #dcdce7; font-size: clamp(.83rem, 1.4vw, .98rem); text-wrap: pretty; overflow-wrap: anywhere; }
+.course-promotion-link { display: inline-flex; width: fit-content; max-width: 100%; padding: .55rem 1rem; border: 1px solid #98afb4; border-radius: 999px; background: #20242d; color: #fff; font-size: .84rem; font-weight: 700; text-decoration: none; white-space: normal; }
+.course-promotion-link:hover { background: #8cf6f9; color: #11161c; }
+.course-promotion-image { position: absolute; inset: 0; z-index: -1; }
+.course-promotion-image img { width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.course-promotion-image::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #11121af2 12%, #11121ae6 53%, #11121aa8); }
+.course-promotion-controls { position: absolute; inset-inline: 0; bottom: .34rem; display: flex; justify-content: center; gap: .26rem; }
+.course-promotion-controls button { display: grid; place-items: center; width: 25px; min-height: 25px; padding: 0; border: 0; background: transparent; color: #aaaab7; cursor: pointer; }
+.course-promotion-controls button::before { content: ""; display: block; width: 100%; height: 2px; border-radius: 2px; background: currentColor; }
+.course-promotion-controls button[aria-current="true"] { color: #65f6fa; }
+.course-promotion-controls button[aria-current="true"]::before { box-shadow: 0 0 9px #40e8f8; }
+html[data-site-theme="light"] .course-promotions { background: #f3eff6; color: #191824; border-color: #d1c7da; }
+html[data-site-theme="light"] .course-promotion { background: radial-gradient(ellipse at 85% 0, #e9e1f3, transparent 65%), #fff; border-color: #c7c3d2; border-inline-start-color: #087580; }
+html[data-site-theme="light"] .course-promotion-copy p { color: #494454; }
+html[data-site-theme="light"] .course-promotion-label { color: #075562; }
+html[data-site-theme="light"] .course-promotion-image::after { background: linear-gradient(90deg, #faf7fff5 15%, #faf7ffef 55%, #faf7ffd9); }
+html[data-site-theme="light"] .course-promotion-link { background: #fff; color: #17404a; }
+html[data-site-theme="light"] .course-promotion-link:hover { background: #e0f8f8; }
+html[data-site-theme="light"] .course-promotion-controls button { color: #767181; }
+html[data-site-theme="light"] .course-promotion-controls button[aria-current="true"] { color: #087580; }
+.catalog-layout { scroll-margin-top: 12rem; }
+#catalogo { scroll-margin-top: 11rem; }
+@media (max-width: 740px) {
+  .course-promotions { padding-inline: 18px; }
+  .course-promotion { grid-template-columns: minmax(0, 1fr); gap: .58rem; }
+  .course-promotion-copy h3 { text-wrap: pretty; }
+  .course-promotion:has(.course-promotion-controls:not([hidden])) { padding-bottom: 2rem; }
+  .course-promotions:not([hidden]) + .catalog-layout { padding-top: 28px; }
+}

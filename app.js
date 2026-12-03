@@ -1,13 +1,22 @@
 const modal=document.querySelector('#member-modal');
-document.querySelectorAll('[data-open-modal]').forEach(btn=>btn.addEventListener('click',()=>modal.showModal()));
-document.querySelector('.modal-close').addEventListener('click',()=>modal.close());
-modal.addEventListener('click',e=>{if(e.target===modal)modal.close()});
-document.querySelector('.join-link').addEventListener('click',()=>modal.close());
+const portalBase = document.querySelector('meta[name="musik-portal-link"]')?.content;
+async function publicPortalData(action) {
+  if (!portalBase) return null;
+  const url = new URL('escuela-api.php', new URL(portalBase, location.href));
+  if (url.origin !== location.origin) return null;
+  url.searchParams.set('action', action);
+  const response = await fetch(url, { credentials:'omit', signal:AbortSignal.timeout(8000) });
+  return response.ok ? response.json() : null;
+}
+document.querySelectorAll('[data-open-modal]').forEach(btn=>btn.addEventListener('click',()=>{if(portalBase)location.assign(portalBase+'?area=club');else modal?.showModal()}));
+document.querySelector('.modal-close')?.addEventListener('click',()=>modal?.close());
+modal?.addEventListener('click',e=>{if(e.target===modal)modal.close()});
+document.querySelector('.join-link')?.addEventListener('click',()=>modal?.close());
 
 const toast=document.querySelector('.toast');let toastTimer;
 function showToast(message){toast.textContent=message;toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),2800)}
 document.querySelectorAll('[data-toast]').forEach(btn=>btn.addEventListener('click',()=>showToast(btn.dataset.toast)));
-document.querySelector('#login-form').addEventListener('submit',async e=>{e.preventDefault();const fields=e.currentTarget.elements,button=e.currentTarget.querySelector('button[type="submit"]');button.disabled=true;button.textContent='Ingresando…';try{if(!window.MusikAuth?.configured)throw new Error('Falta conectar Supabase.');await window.MusikAuth.signInPassword(fields[0].value.trim(),fields[1].value);modal.close();showToast('Sesión iniciada. Ya podés descargar ✓');loadPublicDownloads()}catch(error){showToast(error.message==='Invalid login credentials'?'Email o contraseña incorrectos.':error.message||'No pudimos iniciar sesión.')}finally{button.disabled=false;button.textContent='Ingresar →'}});
+document.querySelector('#login-form')?.addEventListener('submit',async e=>{e.preventDefault();const fields=e.currentTarget.elements,button=e.currentTarget.querySelector('button[type="submit"]');button.disabled=true;button.textContent='Ingresando…';try{if(!window.MusikAuth?.configured)throw new Error('Falta conectar Supabase.');await window.MusikAuth.signInPassword(fields[0].value.trim(),fields[1].value);modal.close();showToast('Sesión iniciada. Ya podés descargar ✓');loadPublicDownloads()}catch(error){showToast(error.message==='Invalid login credentials'?'Email o contraseña incorrectos.':error.message||'No pudimos iniciar sesión.')}finally{button.disabled=false;button.textContent='Ingresar →'}});
 
 document.querySelectorAll('[data-filter]').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('[data-filter]').forEach(b=>b.classList.remove('active'));btn.classList.add('active');document.querySelectorAll('.media-card').forEach(card=>card.classList.toggle('hidden',btn.dataset.filter!=='all'&&card.dataset.type!==btn.dataset.filter))}));
 
@@ -118,6 +127,16 @@ function renderCommunityTracks(items){
   radioTracks=[...document.querySelectorAll('.radio-track[data-sound],.radio-track[data-audio]')];
 }
 async function loadCommunityTracks(){
+  if (portalBase) {
+    try {
+      const data = await publicPortalData('tracks-public');
+      renderCommunityTracks((data?.tracks || []).map(item => ({
+        ...item, artist_name:item.artist, site_published:true,
+        audio_url:item.has_file ? portalBase + 'escuela-api.php?action=track-audio&id=' + encodeURIComponent(item.id) : item.audio_url,
+      })));
+    } catch {}
+    return;
+  }
   let items=JSON.parse(localStorage.getItem('musik-track-submissions')||'[]');
   const config=window.MUSIK_AUTH_CONFIG||{};
   if(config.supabaseUrl&&config.supabaseAnonKey){
@@ -133,6 +152,13 @@ const publicDownloadFallback=[{id:'demo-tip',category:'tip',title:'Checklist ant
 const escapeDownload=value=>String(value||'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 function renderPublicDownloads(items){if(!publicDownloadGrid)return;publicDownloadGrid.innerHTML=items.filter(item=>item.enabled!==false).map((item,index)=>`<article class="public-download-card"><div class="public-download-top"><span>${escapeDownload(item.category||'material')}</span><b>${String(index+1).padStart(2,'0')}</b></div><h3>${escapeDownload(item.title)}</h3><p>${escapeDownload(item.description)}</p><small>${escapeDownload(item.file_name||'Recurso MUSIK')}</small><button data-public-download="${escapeDownload(item.id)}">${window.MusikAuth?.user?'Descargar recurso ↓':'Ingresar para descargar →'}</button></article>`).join('')||'<p class="download-empty">Próximamente vas a encontrar nuevos recursos MUSIK.</p>';publicDownloadGrid.querySelectorAll('[data-public-download]').forEach(button=>button.onclick=()=>downloadPublicResource(items.find(item=>String(item.id)===button.dataset.publicDownload)))}
 async function loadPublicDownloads() {
+  if (portalBase) {
+    try {
+      const data = await publicPortalData('downloads-public');
+      renderPublicDownloads(data?.downloads || []);
+    } catch { renderPublicDownloads([]); }
+    return;
+  }
   let items = publicDownloadFallback;
   const client = window.MusikAuth?.client;
   if (client) {
@@ -144,6 +170,10 @@ async function loadPublicDownloads() {
 }
 
 async function downloadPublicResource(item) {
+  if (portalBase) {
+    location.assign(portalBase+'?area=documents');
+    return;
+  }
   const auth = window.MusikAuth;
   if (!auth?.user) {
     modal.showModal();
@@ -210,13 +240,40 @@ async function loadInstagramFeed(){
 }
 loadInstagramFeed();
 
+const my20iPlans = document.querySelector('#my20i-public-plans');
+if (my20iPlans) {
+  publicPortalData('plans-public').then(data => {
+    const plans = Array.isArray(data?.plans) ? data.plans : [];
+    if (!plans.length) return;
+    const money = new Intl.NumberFormat('es-AR', {style:'currency', currency:'ARS'});
+    my20iPlans.replaceChildren(...plans.map(plan => {
+      const card = document.createElement('article');
+      card.className = 'plan';
+      const name = document.createElement('span');
+      name.className = 'plan-name';
+      name.textContent = plan.name;
+      const price = document.createElement('h3');
+      price.textContent = money.format(plan.price_ars);
+      const description = document.createElement('p');
+      description.textContent = plan.description;
+      const access = document.createElement('a');
+      access.className = 'btn primary';
+      access.href = portalBase + '?area=club';
+      access.textContent = 'Ingresá al Club →';
+      card.append(name, price, description, access);
+      return card;
+    }));
+  }).catch(() => {});
+}
+
 const masterclassBanner={id:20261022,section:'news',eyebrow:'MUSIK MASTERCLASS',title:'Técnicas profesionales de mezcla',text:'Una experiencia exclusiva junto a Hernán Paredes, DJ, productor y director de MUSIK, con más de 30 años de trayectoria profesional.',meta:'3 h 30 min · Solo 20 participantes',details:['Técnicas profesionales de mezcla y secretos de cabina','Demostraciones en vivo','HANDS-ON: práctica en 4 islas con setups profesionales','Supervisión y correcciones personalizadas','Coffee break, networking y certificado MUSIK'],prices:['General · $75.000','Preventa · $60.000','Alumnos MUSIK · $50.000'],cta:'Reservá tu lugar',url:'https://wa.me/5491154190480',color:'#cf00ff',image:'',enabled:true};
 const homeRotationBanners=[{id:20261101,section:'home',eyebrow:'FORMACIÓN MUSIK',title:'DJ Profesional 1 y 2',text:'De tu primera mezcla a una performance profesional.',meta:'Cursos inicial y avanzado',details:[],prices:[],cta:'Ver programas',url:'programas/index.html',color:'#008cff',image:'',enabled:true},{id:20261102,section:'home',eyebrow:'MUSIK SHOP',title:'Tu próximo setup',text:'Equipos nuevos y usados con asesoramiento especializado.',meta:'Stock sujeto a confirmación',details:[],prices:[],cta:'Explorar equipos',url:'shop.html',color:'#cf00ff',image:'',enabled:true}];
 const defaultBanners=[masterclassBanner,{id:1,section:'home',eyebrow:'INSCRIPCIONES',title:'Inscripciones abiertas',text:'Nuevos grupos de DJ y Producción Musical.',meta:'Vacantes disponibles',details:[],prices:[],cta:'Conocer cursos',url:'#academia',color:'#00eaf2',image:'',enabled:true},...homeRotationBanners];
 const promo=document.querySelector('#promo-carousel'),news=document.querySelector('#news-slider');let bannerIndex=0,newsIndex=0,promoTimer,newsTimer;
+let serverBanners = null;
 try{if(!localStorage.getItem('musik-masterclass-seed-v1')){const stored=JSON.parse(localStorage.getItem('musik-banners')||'null');if(Array.isArray(stored)&&!stored.some(b=>b.id===masterclassBanner.id)){stored.unshift(masterclassBanner);localStorage.setItem('musik-banners',JSON.stringify(stored))}localStorage.setItem('musik-masterclass-seed-v1','1')}}catch{}
 try{if(!localStorage.getItem('musik-home-rotation-seed-v1')){const stored=JSON.parse(localStorage.getItem('musik-banners')||'null')||defaultBanners;homeRotationBanners.forEach(item=>{if(!stored.some(b=>b.id===item.id))stored.push(item)});localStorage.setItem('musik-banners',JSON.stringify(stored));localStorage.setItem('musik-home-rotation-seed-v1','1')}}catch{}
-function safeBanners(){try{return (JSON.parse(localStorage.getItem('musik-banners')||'null')||defaultBanners).map(b=>({...b,section:b.section||(b.id===20261022?'news':'home')}))}catch{return defaultBanners}}
+function safeBanners(){if(serverBanners)return serverBanners;try{return (JSON.parse(localStorage.getItem('musik-banners')||'null')||defaultBanners).map(b=>({...b,section:b.section||(b.id===20261022?'news':'home')}))}catch{return defaultBanners}}
 function homeBanners(){
   const enabled = safeBanners().filter(banner => banner.enabled);
   const date = banner => Number(banner.id) >= 1e12 ? Number(banner.id) : 0;
@@ -225,6 +282,7 @@ function homeBanners(){
 }
 function newsBanners(){return safeBanners().filter(b=>b.enabled&&(b.section||'home')==='news')}
 function renderPromos(){
+  if (!promo) return;
   const banners = homeBanners();
   promo.closest('.home-promotions').hidden = !banners.length;
   if (!banners.length) return;
@@ -270,7 +328,7 @@ function renderPromos(){
 }
 function restartPromos(){
   clearInterval(promoTimer);
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!promo || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   promoTimer = setInterval(() => {
     const count = homeBanners().length;
     if (count > 1 && !document.hidden && !promo.matches(':hover, :focus-within')) {
@@ -280,7 +338,68 @@ function restartPromos(){
   }, 6000);
 }
 function listItems(value){if(Array.isArray(value))return value;return String(value||'').split('\n').map(x=>x.trim()).filter(Boolean)}
-function renderNews(){const banners=newsBanners();if(!news)return;if(!banners.length){news.innerHTML='<p class="news-empty">No hay novedades publicadas por el momento.</p>';return}newsIndex%=banners.length;news.innerHTML=banners.map((b,i)=>{const details=listItems(b.details),prices=listItems(b.prices);return `<article class="news-card ${i===newsIndex?'active':''}" style="--news:${b.color||'#00eaf2'};${b.image?`--news-image:url('${b.image}')`:''}"><div class="news-main"><span class="news-kicker">${b.eyebrow||'NOVEDAD / MUSIK'}</span><h3>${b.title}</h3><strong class="news-callout">${i===0?'¡LLEVÁ TUS MEZCLAS A OTRO NIVEL!':b.meta||'Descubrí lo nuevo de Musik'}</strong><p>${b.text||''}</p>${details.length?`<ul>${details.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}</div><aside class="news-info"><span>INFORMACIÓN</span><h4>${b.meta||'Consultá disponibilidad'}</h4>${prices.length?`<div class="news-prices">${prices.map((x,j)=>`<p class="${j===1?'featured':''}">${x}</p>`).join('')}</div>`:''}<a class="btn primary" href="${b.url||'#academia'}" ${String(b.url||'').startsWith('http')?'target="_blank" rel="noopener"':''}>${b.cta||'Ver más'} →</a>${i===0?'<a class="news-social" href="https://www.instagram.com/musik_academy/" target="_blank" rel="noopener">Instagram · @musik_academy ↗</a>':''}<small>MUSIK | Academia de DJs y Productores</small></aside></article>`}).join('')+`<div class="news-controls"><button data-news-prev aria-label="Novedad anterior">←</button><span>${String(newsIndex+1).padStart(2,'0')} / ${String(banners.length).padStart(2,'0')}</span><button data-news-next aria-label="Novedad siguiente">→</button></div>`;news.querySelector('[data-news-prev]').onclick=()=>{newsIndex=(newsIndex-1+banners.length)%banners.length;renderNews();restartNews()};news.querySelector('[data-news-next]').onclick=()=>{newsIndex=(newsIndex+1)%banners.length;renderNews();restartNews()}}
+function bannerMarkup(banner) {
+  const escape = value => String(value ?? '').replace(/[&<>"']/g, char =>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
+  const color = /^#[0-9a-f]{6}$/i.test(banner.color) ? banner.color : '#00eaf2';
+  let image = '';
+  let destination = '#academia';
+  try {
+    const url = new URL(banner.url || destination, location.href);
+    if (url.protocol === 'https:' || url.origin === location.origin) destination = url.href;
+  } catch {}
+  try {
+    const url = new URL(banner.image || 'about:blank', location.href);
+    if (url.origin === location.origin || /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(banner.image)) {
+      image = escape(url.href.replace(/['()]/g, char => '%' + char.charCodeAt(0).toString(16)));
+    }
+  } catch {}
+  return {
+    ...banner, color, image, url:escape(destination), external:destination.startsWith('https://') && new URL(destination).origin !== location.origin,
+    eyebrow:escape(banner.eyebrow), title:escape(banner.title), meta:escape(banner.meta), text:escape(banner.text), cta:escape(banner.cta),
+    details:listItems(banner.details).map(escape), prices:listItems(banner.prices).map(escape),
+  };
+}
+function renderNews(){const banners=newsBanners().map(bannerMarkup);if(!news)return;if(!banners.length){news.innerHTML='<p class="news-empty">No hay novedades publicadas por el momento.</p>';return}newsIndex%=banners.length;news.innerHTML=banners.map((b,i)=>{const details=listItems(b.details),prices=listItems(b.prices);return `<article class="news-card ${i===newsIndex?'active':''}" style="--news:${b.color||'#00eaf2'};${b.image?`--news-image:url('${b.image}')`:''}"><div class="news-main"><span class="news-kicker">${b.eyebrow||'NOVEDAD / MUSIK'}</span><h3>${b.title}</h3><strong class="news-callout">${i===0?'¡LLEVÁ TUS MEZCLAS A OTRO NIVEL!':b.meta||'Descubrí lo nuevo de Musik'}</strong><p>${b.text||''}</p>${details.length?`<ul>${details.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}</div><aside class="news-info"><span>INFORMACIÓN</span><h4>${b.meta||'Consultá disponibilidad'}</h4>${prices.length?`<div class="news-prices">${prices.map((x,j)=>`<p class="${j===1?'featured':''}">${x}</p>`).join('')}</div>`:''}<a class="btn primary" href="${b.url||'#academia'}" ${b.external?'target="_blank" rel="noopener"':''}>${b.cta||'Ver más'} →</a>${i===0?'<a class="news-social" href="https://www.instagram.com/musik_academy/" target="_blank" rel="noopener">Instagram · @musik_academy ↗</a>':''}<small>MUSIK | Academia de DJs y Productores</small></aside></article>`}).join('')+`<div class="news-controls"><button data-news-prev aria-label="Novedad anterior">←</button><span>${String(newsIndex+1).padStart(2,'0')} / ${String(banners.length).padStart(2,'0')}</span><button data-news-next aria-label="Novedad siguiente">→</button></div>`;news.querySelector('[data-news-prev]').onclick=()=>{newsIndex=(newsIndex-1+banners.length)%banners.length;renderNews();restartNews()};news.querySelector('[data-news-next]').onclick=()=>{newsIndex=(newsIndex+1)%banners.length;renderNews();restartNews()}}
 function restartNews(){clearInterval(newsTimer);newsTimer=setInterval(()=>{const n=newsBanners().length;if(n>1){newsIndex=(newsIndex+1)%n;renderNews()}},8000)}
-function renderSectionBanners(){['club','downloads'].forEach(section=>{const host=document.querySelector(section==='downloads'?'#descargas':'#club'),items=safeBanners().filter(b=>b.enabled&&b.section===section);if(!host)return;host.querySelector('.section-banner-grid')?.remove();if(!items.length)return;const grid=document.createElement('div');grid.className='section-banner-grid';grid.innerHTML=items.map(item=>`<article class="section-banner" style="--section-accent:${item.color||'#00eaf2'};${item.image?`background-image:linear-gradient(90deg,rgba(5,5,7,.92),rgba(5,5,7,.28)),url('${item.image}')`:''}"><span>${item.eyebrow||'MUSIK'}</span><h3>${item.title}</h3><p>${item.text||''}</p><a href="${item.url||'#'}">${item.cta||'Ver más'} →</a></article>`).join('');host.querySelector('.section-head')?.after(grid)})}
-window.addEventListener('storage',e=>{if(e.key==='musik-banners'){bannerIndex=0;newsIndex=0;renderPromos();renderNews();renderSectionBanners();restartPromos();restartNews()}});renderPromos();renderNews();renderSectionBanners();restartPromos();restartNews();
+function renderSectionBanners(){['club','downloads'].forEach(section=>{const host=document.querySelector(section==='downloads'?'#descargas':'#club'),items=safeBanners().filter(b=>b.enabled&&b.section===section).map(bannerMarkup);if(!host)return;host.querySelector('.section-banner-grid')?.remove();if(!items.length)return;const grid=document.createElement('div');grid.className='section-banner-grid';grid.innerHTML=items.map(item=>`<article class="section-banner" style="--section-accent:${item.color||'#00eaf2'};${item.image?`background-image:linear-gradient(90deg,rgba(5,5,7,.92),rgba(5,5,7,.28)),url('${item.image}')`:''}"><span>${item.eyebrow||'MUSIK'}</span><h3>${item.title}</h3><p>${item.text||''}</p><a href="${item.url||'#'}">${item.cta||'Ver más'} →</a></article>`).join('');host.querySelector('.section-head')?.after(grid)})}
+function refreshBannerSections(){
+  bannerIndex=0;
+  newsIndex=0;
+  renderPromos();
+  renderNews();
+  renderSectionBanners();
+  restartPromos();
+  restartNews();
+}
+window.addEventListener('storage',event=>{
+  if(!serverBanners && event.key==='musik-banners') refreshBannerSections();
+});
+refreshBannerSections();
+
+async function loadServerBanners() {
+  const api = document.querySelector('meta[name="musik-banners-api"]')?.content;
+  if (!api) return;
+  const endpoint = new URL(api, location.href);
+  if (endpoint.origin !== location.origin) return;
+  const sections = ['home', 'news', 'club', 'downloads'];
+  try {
+    const lists = await Promise.all(sections.map(async section => {
+      const url = new URL(endpoint);
+      url.search = new URLSearchParams({action:'banners', section});
+      const response = await fetch(url, { signal: AbortSignal.timeout(7000) });
+      if (!response.ok) throw new Error('Banners unavailable');
+      const result = await response.json();
+      if (!Array.isArray(result.banners)) throw new Error('Invalid banners');
+      return result.banners.map(banner => ({
+        ...banner, section, enabled:true,
+        image: banner.image ? new URL(banner.image, endpoint).href : '',
+      }));
+    }));
+    serverBanners = lists.flat();
+    refreshBannerSections();
+  } catch {
+    // Keep the published site's initial banners if the test backend is unavailable.
+  }
+}
+loadServerBanners();

@@ -2,4 +2,5 @@
 .env.*
 !.env.example
 supabase/functions/.env
+my20i/portal-config.php
 

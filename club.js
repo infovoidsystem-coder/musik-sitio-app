@@ -537,25 +537,46 @@ aboutSection.innerHTML = `
       <div class="artist-picker" role="group" aria-label="Elegí un perfil artístico">
         <button type="button" aria-pressed="true" aria-controls="artist-hernan">Hernán Paredes</button>
         <button type="button" aria-pressed="false" aria-controls="artist-groovero">Groovero</button>
+        <button type="button" aria-pressed="false" aria-controls="artist-skyser">Skyser</button>
       </div>
       <article class="artist-profile" id="artist-hernan" aria-labelledby="artist-hernan-name">
         <div class="founder-photo"><img src="assets/hernan-paredes-dj.png" alt="Hernán Paredes tocando en una cabina de DJ" loading="lazy"></div>
         <div class="founder-copy">
-          <small>DIRECTOR · OWNER</small>
+          <small>CEO · OWNER</small>
           <h3 id="artist-hernan-name">Hernán Paredes</h3>
           <p class="artist-genres">Techno · Tech House</p>
           <p>DJ, productor, coach y director de MUSIK, con más de 30 años de trayectoria profesional. Su experiencia une técnica de mezcla, lectura de pista, selección musical y formación personalizada.</p>
+          <p>También publica música como Groovero y Skyser.</p>
           <p>Como fundador, guía a cada alumno a desarrollar criterio, seguridad en cabina e identidad artística.</p>
-          <a href="https://soundcloud.com/hernan-paredes" target="_blank" rel="noopener">Escuchar su música ↗</a>
+          <div class="artist-links" role="group" aria-label="Redes de Hernán Paredes">
+            <a href="https://www.instagram.com/djhernanparedes/" target="_blank" rel="noopener noreferrer">Instagram ↗</a>
+            <a href="https://soundcloud.com/hernan-paredes" target="_blank" rel="noopener noreferrer">SoundCloud ↗</a>
+            <a href="https://www.beatport.com/artist/hernan-paredes/23833" target="_blank" rel="noopener noreferrer">Beatport ↗</a>
+            <a href="https://www.youtube.com/channel/UCrYnzPaaihfzNQ7EXgznLXw" target="_blank" rel="noopener noreferrer">YouTube de MUSIK ↗</a>
+          </div>
         </div>
       </article>
       <article class="artist-profile" id="artist-groovero" aria-labelledby="artist-groovero-name" hidden>
         <div class="founder-photo"><img src="assets/groovero-dj.png" alt="Groovero tocando en una cabina de DJ" loading="lazy"></div>
         <div class="founder-copy">
           <h3 id="artist-groovero-name">Groovero</h3>
-          <p class="artist-genres">House · Progressive House</p>
+          <p class="artist-genres">House · Tech House · Progressive House</p>
           <p>El alias de Hernán Paredes para explorar el groove del house.</p>
-          <a href="https://www.youtube.com/watch?v=ksL81qOf4Cs" target="_blank" rel="noopener">Escuchar su música ↗</a>
+          <div class="artist-links" role="group" aria-label="Redes de Groovero">
+            <a href="https://www.youtube.com/watch?v=ksL81qOf4Cs" target="_blank" rel="noopener noreferrer">DJ set en YouTube ↗</a>
+            <a href="https://audiomack.com/groovero" target="_blank" rel="noopener noreferrer">Audiomack ↗</a>
+          </div>
+        </div>
+      </article>
+      <article class="artist-profile artist-profile--compact" id="artist-skyser" aria-labelledby="artist-skyser-name" hidden>
+        <div class="founder-copy">
+          <h3 id="artist-skyser-name">Skyser</h3>
+          <p class="artist-genres">Progressive House</p>
+          <p>Alias de Hernán Paredes con el que publicó «Apology» en Musik Records.</p>
+          <div class="artist-links" role="group" aria-label="Redes de Skyser">
+            <a href="https://www.instagram.com/skyser.music/" target="_blank" rel="noopener noreferrer">Instagram ↗</a>
+            <a href="https://www.beatport.com/artist/skyser/1329684" target="_blank" rel="noopener noreferrer">Beatport ↗</a>
+          </div>
         </div>
       </article>
     </div>
