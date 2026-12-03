@@ -1405,7 +1405,6 @@
 }
 
 .artist-profile[hidden] { display: none; }
-.artist-profile--compact { grid-template-columns: minmax(0, 1fr); }
 .artist-profile .founder-photo { min-height: 345px; }
 .artist-profile .founder-photo img { position: absolute; inset: 0; object-position: center 24%; }
 .artist-profile .founder-photo::after { background: linear-gradient(transparent 77%, #09080d66); }
@@ -1455,3 +1454,5 @@ html[data-site-theme="light"] .founder-copy .artist-links a:hover { border-color
   .artist-profile .founder-photo { min-height: 0; aspect-ratio: 5 / 4; }
   .artist-profile .founder-photo img { object-position: center 10%; }
 }
+
+#artist-skyser .founder-photo img { object-position: center top; }

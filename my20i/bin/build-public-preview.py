@@ -56,7 +56,7 @@ def about_page():
 <html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>Nosotros · MUSIK</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Michroma&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="club.css?v=artists-social-2"><link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="public-header.css"><link rel="stylesheet" href="public-tools.css">
+<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="club.css?v=artists-social-3"><link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="public-header.css"><link rel="stylesheet" href="public-tools.css">
 </head><body class="club-page">{nav}<main><section class="club-about section" id="nosotros">{body}</section></main>
 <script>{behavior}</script><script src="theme.js"></script><script src="site-extras.js"></script></body></html>
 """

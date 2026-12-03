@@ -568,7 +568,8 @@ aboutSection.innerHTML = `
           </div>
         </div>
       </article>
-      <article class="artist-profile artist-profile--compact" id="artist-skyser" aria-labelledby="artist-skyser-name" hidden>
+      <article class="artist-profile" id="artist-skyser" aria-labelledby="artist-skyser-name" hidden>
+        <div class="founder-photo"><img src="assets/skyser-portrait.png" width="1024" height="1536" alt="Retrato de Skyser en un túnel de luces de neón" loading="lazy"></div>
         <div class="founder-copy">
           <h3 id="artist-skyser-name">Skyser</h3>
           <p class="artist-genres">Progressive House</p>
