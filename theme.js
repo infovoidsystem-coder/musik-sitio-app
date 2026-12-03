@@ -118,12 +118,14 @@
     const scrollToSection = () => {
       const id = location.hash.slice(1);
       const target = id && id !== "inicio" ? document.getElementById(id) : null;
+      const firstSection = document.querySelector("main > section, main > article");
       const sticky = header && ["fixed", "sticky"].includes(getComputedStyle(header).position);
-      const onTop = !target || target === document.querySelector("main > section:first-child");
+      const onTop = !target || target === firstSection;
       const top = onTop ? 0 : Math.max(0, target.getBoundingClientRect().top + scrollY - (sticky ? header.offsetHeight : 0));
-      scrollTo({ top, behavior: "instant" });
+      scrollTo({ top, left: 0, behavior: "instant" });
       syncNav();
     };
+    const alignAfterLayout = () => requestAnimationFrame(() => requestAnimationFrame(scrollToSection));
     if (!document.querySelector(".musik-page-transition")) {
       const transition = document.createElement("div");
       transition.className = "musik-page-transition";
@@ -137,7 +139,7 @@
         if (pathName(url) === pathName(location) && (url.search === location.search || !url.search)) {
           event.preventDefault();
           if (url.hash !== location.hash) history.pushState(null, "", location.pathname + location.search + url.hash);
-          scrollToSection();
+          alignAfterLayout();
           return;
         }
         if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -146,13 +148,13 @@
         setTimeout(() => { location.href = url.href; }, 280);
       });
     }
-    addEventListener("hashchange", scrollToSection);
-    addEventListener("popstate", scrollToSection);
+    addEventListener("hashchange", alignAfterLayout);
+    addEventListener("popstate", alignAfterLayout);
     addEventListener("pageshow", (event) => {
       if (event.persisted) document.querySelector(".musik-page-transition")?.classList.remove("active");
-      requestAnimationFrame(scrollToSection);
+      alignAfterLayout();
     });
-    scrollToSection();
+    alignAfterLayout();
   };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount, {once:true});

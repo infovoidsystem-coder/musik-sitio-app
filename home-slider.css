@@ -9,6 +9,7 @@
 }
 .home-hero-track {
   display: flex;
+  align-items: stretch;
   overflow-x: auto;
   scrollbar-width: none;
   scroll-snap-type: x mandatory;
@@ -129,12 +130,14 @@ html[data-site-theme="light"] .hero-slider-controls [aria-current]::before { bac
   margin: 0;
   aspect-ratio: auto;
   z-index: 0;
+  background: #0c0d18;
 }
 .home-hero-track .hero-campaign .hero-visual img {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  object-position: left center;
   mix-blend-mode: normal;
   border-radius: 0;
 }
@@ -195,6 +198,7 @@ html[data-site-theme="light"] .home-hero-track .hero-campaign .eyebrow { color: 
   .home-hero-track .hero-brand { grid-column: 1; grid-row: 1; width: min(100%, 140px); }
   .home-hero-track .hero-copy { grid-column: 1; grid-row: 2; }
   .home-hero-track .hero-campaign .hero-copy { grid-row: 1; align-self: end; }
+  .home-hero-track .hero-campaign .hero-visual img { object-position: center top; }
   .hero-slider-controls [data-hero-step] { top: 36%; }
   .home-hero-track .hero-campaign .hero-visual::after {
     background: linear-gradient(180deg, #08091315, #08091333 26%, #080913df 61%, #080913f5);

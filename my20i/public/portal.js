@@ -477,7 +477,8 @@ async function prepareBannerImage(data) {
   const canvas = document.createElement("canvas");
   const section = data.get("section");
   [canvas.width, canvas.height] = section === "hero" ? [1920, 720] : section === "home" ? [1600, 500] : [1200, 675];
-  const scale = Math.max(canvas.width / picture.width, canvas.height / picture.height);
+  const fit = section === "hero" ? Math.min : Math.max;
+  const scale = fit(canvas.width / picture.width, canvas.height / picture.height);
   canvas.getContext("2d").drawImage(picture, (canvas.width - picture.width * scale) / 2,
     (canvas.height - picture.height * scale) / 2, picture.width * scale, picture.height * scale);
   picture.close();
@@ -498,10 +499,16 @@ handle(activation, async data => {
   feedback("Cuenta activada. Ya podés iniciar sesión.");
 });
 for (const button of document.querySelectorAll("[data-portal-section]")) {
-  button.onclick = () => { openSection(button.dataset.portalSection); window.scrollTo(0, 0); };
+  button.onclick = () => {
+    openSection(button.dataset.portalSection);
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  };
 }
 for (const button of document.querySelectorAll("[data-student-page]")) {
-  button.onclick = () => selectStudentPage(button.dataset.studentPage, !get("student-nav").hidden);
+  button.onclick = () => {
+    selectStudentPage(button.dataset.studentPage, !get("student-nav").hidden);
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  };
 }
 get("admin-theme").onclick = () => {
   const light = !document.body.classList.contains("theme-light");

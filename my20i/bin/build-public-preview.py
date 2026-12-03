@@ -58,7 +58,7 @@ def about_page():
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Michroma&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="club.css?v=artists-social-5"><link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="public-header.css"><link rel="stylesheet" href="public-tools.css">
 </head><body class="club-page">{nav}<main><section class="club-about section" id="nosotros">{body}</section></main>
-<script>{behavior}</script><script src="theme.js"></script><script src="site-extras.js"></script></body></html>
+<script>{behavior}</script><script src="theme.js?v=10"></script><script src="site-extras.js"></script></body></html>
 """
 
 
