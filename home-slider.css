@@ -162,7 +162,8 @@ html[data-site-theme="light"] .hero-slider-controls [aria-current]::before { bac
 
 @media (max-width: 700px) {
   .home-notifications .promo-slide { grid-template-columns: minmax(0, 1fr) auto; }
-  .home-notifications .promo-identity { display: none; }
+  .home-notifications .promo-identity { display: none !important; }
+  .home-notifications .promo-copy { grid-area: 1 / 1; }
   .home-notifications .promo-slide > a { grid-column: 2; grid-row: 1; align-self: center; }
 }
 

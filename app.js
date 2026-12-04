@@ -274,7 +274,7 @@ let serverBanners = null;
 
 const heroDefaults = [
   {sort_order: 1, title: 'Mezclá. Producí. Soná profesional.', eyebrow: 'Academia de DJs y productores', cta: 'Ver formación', url: '#academia', image: 'assets/musik-logo-hd.png'},
-  {sort_order: 2, title: 'Clases online', eyebrow: 'MODALIDAD A DISTANCIA', text: 'Aprendé DJ o producción musical desde donde estés, con clases y seguimiento docente.', cta: 'Ver clases online', url: 'programas/cursos-online.html', image: 'assets/shop/flx10.jpg'},
+  {sort_order: 2, title: 'Clases online', eyebrow: 'MODALIDAD A DISTANCIA', text: 'Aprendé DJ o producción musical desde donde estés, con clases y seguimiento docente.', cta: 'Ver clases online', url: 'programas/cursos-online.html', image: 'assets/clase-online-produccion.png', imageAlt: 'Alumno con auriculares en una videoclase de producción musical'},
   {sort_order: 3, title: 'Alquiler de cabina en diciembre', eyebrow: 'PROMOCIÓN DE DICIEMBRE', text: 'Practicá tus mezclas o prepará tu próximo set en una cabina profesional. Consultá la promo y los horarios disponibles.', cta: 'Consultar por WhatsApp', url: 'https://wa.me/5491154190480?text=Hola%2C%20quiero%20consultar%20por%20la%20promo%20de%20alquiler%20de%20cabina%20en%20diciembre.', image: 'assets/pioneer-cdj-3000x-djm-v10.png'},
 ];
 
@@ -313,7 +313,7 @@ function setupHomeHero() {
       link.href = url.origin === location.origin || url.protocol === 'https:' ? url.href : '#academia';
     } catch { link.href = '#academia'; }
     image.src = slide.image;
-    image.alt = isIntro && !slide.customImage ? 'MUSIK' : '';
+    image.alt = slide.customImage ? '' : (slide.imageAlt || (isIntro ? 'MUSIK' : ''));
     return panel;
   }
 
