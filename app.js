@@ -274,8 +274,8 @@ let serverBanners = null;
 
 const heroDefaults = [
   {sort_order: 1, title: 'Mezclá. Producí. Soná profesional.', eyebrow: 'Academia de DJs y productores', cta: 'Ver formación', url: '#academia', image: 'assets/musik-logo-hd.png'},
-  {sort_order: 2, title: 'Inscripciones abiertas', eyebrow: 'INSCRIPCIONES', text: 'Encontrá tu próximo curso de DJ o Producción Musical.', cta: 'Ver cursos', url: 'programas/index.html', image: 'assets/familia-musik-hd.png'},
-  {sort_order: 3, title: 'DJ Profesional 1 y 2', eyebrow: 'FORMACIÓN DJ', text: 'De tu primera mezcla a una cabina profesional. Elegí el nivel que mejor se adapte a tu experiencia.', cta: 'Ver programas', url: 'programas/index.html', image: 'assets/pioneer-cdj-3000x-djm-v10.png'},
+  {sort_order: 2, title: 'Clases online', eyebrow: 'MODALIDAD A DISTANCIA', text: 'Aprendé DJ o producción musical desde donde estés, con clases y seguimiento docente.', cta: 'Ver clases online', url: 'programas/cursos-online.html', image: 'assets/shop/flx10.jpg'},
+  {sort_order: 3, title: 'Alquiler de cabina en diciembre', eyebrow: 'PROMOCIÓN DE DICIEMBRE', text: 'Practicá tus mezclas o prepará tu próximo set en una cabina profesional. Consultá la promo y los horarios disponibles.', cta: 'Consultar por WhatsApp', url: 'https://wa.me/5491154190480?text=Hola%2C%20quiero%20consultar%20por%20la%20promo%20de%20alquiler%20de%20cabina%20en%20diciembre.', image: 'assets/pioneer-cdj-3000x-djm-v10.png'},
 ];
 
 function setupHomeHero() {
