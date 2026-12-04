@@ -4,7 +4,7 @@
   if (!brand) return;
 
   const storageKey = "musik-public-language";
-  const dictionaryUrl = new URL("public-en.json?v=3", document.currentScript.src);
+  const dictionaryUrl = new URL("public-en.json?v=4", document.currentScript.src);
   const root = document.documentElement;
   const brandGroup = document.createElement("div");
   brandGroup.className = "brand-language";
@@ -33,17 +33,31 @@
   let selected = "es";
   let desired = "es";
 
+  function englishFor(key) {
+    const english = dictionary[key];
+    if (english) return english;
+    const courseTitle = key.match(/^(.+) — MUSIK$/u);
+    if (courseTitle && dictionary[courseTitle[1]]) return dictionary[courseTitle[1]] + " — MUSIK";
+    const taggedCourse = key.match(/^(\d+ \/ )(.+)$/u);
+    if (taggedCourse && dictionary[taggedCourse[2]]) return taggedCourse[1] + dictionary[taggedCourse[2]];
+    const slides = key.match(/^Ver banner (\d+) · (.+)$/u);
+    if (slides) return `View banner ${slides[1]} · ${dictionary[slides[2]] || slides[2]}`;
+    const seats = key.match(/^(\d+) (lugar(?:es)?)( disponible(?:s)?)?$/u);
+    if (seats) return `${seats[1]} ${seats[1] === "1" ? "spot" : "spots"}${seats[3] ? " left" : ""}`;
+    const capacity = key.match(/^(.+) · Cupo máximo (\d+)$/u);
+    if (capacity) return `${dictionary[capacity[1]] || capacity[1]} · Up to ${capacity[2]} people`;
+    const equipment = key.match(/^(\d+) equipos disponibles$/u);
+    if (equipment) return `${equipment[1]} items available`;
+    const inquiry = key.match(/^Consultar por (.+)$/u);
+    if (inquiry) return `Ask about ${dictionary[inquiry[1]] || inquiry[1]}`;
+    const arrow = key.match(/^(.+?)( [→↗↓])$/u);
+    if (arrow && dictionary[arrow[1]]) return dictionary[arrow[1]] + arrow[2];
+    return "";
+  }
+
   function translate(value, element) {
     if (selected === "es") return value;
-    const key = normalize(value);
-    if (!key) return value;
-    let english = dictionary[key];
-    if (!english) {
-      const courseTitle = key.match(/^(.+) — MUSIK$/u);
-      const seatCount = key.match(/^(\d+) (?:lugares disponibles|lugar disponible)$/u);
-      if (courseTitle && dictionary[courseTitle[1]]) english = dictionary[courseTitle[1]] + " — MUSIK";
-      if (seatCount) english = seatCount[1] + (seatCount[1] === "1" ? " spot left" : " spots left");
-    }
+    let english = englishFor(normalize(value));
     if (!english) return value;
     if (element.id === "program-title") english = english.replace(/ (\d+)$/, "\u00a0$1");
     return value.replace(/\S[\s\S]*\S|\S/u, () => english);
@@ -116,6 +130,8 @@
   }
 
   observer.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: attributes });
+  const pageTitle = document.querySelector("title");
+  if (pageTitle) observer.observe(pageTitle, { childList: true, subtree: true, characterData: true });
   control.addEventListener("click", (event) => {
     const button = event.target.closest("button");
     if (button) setLanguage(button.lang);

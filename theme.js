@@ -7,7 +7,7 @@
   layout.href = asset("public-layout.css?v=3");
   document.head.append(layout);
   const language = document.createElement("script");
-  language.src = asset("public-language.js?v=3");
+  language.src = asset("public-language.js?v=4");
   document.head.append(language);
   if (!document.querySelector('link[data-musik-hardware]')) {
     const hardware = document.createElement('link');
