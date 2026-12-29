@@ -19,19 +19,19 @@
 .home-hero-track > .hero {
   flex: 0 0 100%;
   min-width: 0;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
   min-height: clamp(430px, 42vw, 560px);
-  column-gap: clamp(20px, 3.5vw, 56px);
+  column-gap: clamp(22px, 3vw, 48px);
   row-gap: 0;
-  padding: clamp(20px, 2.2vw, 34px) max(100px, calc((100% - 1440px) / 2)) 54px;
+  padding: clamp(20px, 2.2vw, 34px) max(clamp(56px, 6vw, 96px), calc((100% - 1440px) / 2)) 54px;
   scroll-snap-align: start;
   scroll-snap-stop: always;
 }
 .home-hero-track .hero [data-hero-visual] {
   position: relative;
   grid-area: 1 / 1;
-  width: min(100%, 520px);
-  height: clamp(220px, 24vw, 325px);
+  width: min(100%, 620px);
+  height: clamp(255px, 30vw, 380px);
   margin: 0 auto;
   border: 0;
   background: transparent;
